@@ -1,7 +1,5 @@
 ## to do list
-# castle + check functionalilty 
-# check mate / stalemate
-# en passant + check functionality
+# castle 
 # p promotion 
 # drag drop behaviour
 # sound

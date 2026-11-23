@@ -4,21 +4,22 @@ import numpy as np
 
 class Game_state():
     def __init__(self):
-        self.board = np.array([
+        self.board = [
             ["bR", "bN", "bB", "bQ", "bK", "bB", "bN", "bR"],
             ["bp", "bp", "bp", "bp", "bp", "bp", "bp", "bp"],
             ["--", "--", "--", "--", "--", "--", "--", "--"],
             ["--", "--", "--", "--", "--", "--", "--", "--"],
             ["--", "--", "--", "--", "--", "--", "--", "--"],
-            ["--", "--", "--", "bp", "--", "--", "--", "--"],
+            ["--", "--", "--", "--", "--", "--", "--", "--"],
             ["wp", "wp", "wp", "wp", "wp", "wp", "wp", "wp"],
             ["wR", "wN", "wB", "wQ", "wK", "wB", "wN", "wR"]
-            ])
+            ]
         self.white_to_move = True
         self.move_log = []
 
         self.checkmate = False
         self.stalemate = False
+        self.en_passant_possible = () ## coordinates of possible en_passant capture
 
         self.white_king_location = (7,4)
         self.black_king_location = (0,4)
@@ -27,15 +28,30 @@ class Game_state():
                                "B": self.get_bishop_moves, "Q": self.get_queen_moves, "K": self.get_king_moves}
 
     def make_move(self, move):
+        move.prev_en_passant = self.en_passant_possible
+
         self.board[move.start_row][move.start_col] = "--"
         self.board[move.end_row][move.end_col] = move.piece_moved
         self.move_log.append(move)
         self.white_to_move = not self.white_to_move
 
+        #Where are the kings
         if move.piece_moved == "wK":
             self.white_king_location = (move.end_row, move.end_col)
         elif move.piece_moved == "bK":
             self.black_king_location = (move.end_row, move.end_col)
+
+        #En passant
+        if move.is_en_passant_move:
+            self.board[move.start_row][move.end_col] = "--"
+
+        #update possible en_passant_moves
+        if move.piece_moved[1] == "p" and abs(move.start_row - move.end_row) == 2:
+            self.en_passant_possible = ((move.start_row + move.end_row)//2, move.end_col)
+            print("ENPASSANT")
+        else:
+            self.en_passant_possible = ()
+
 
     def undo_move(self):
         if len(self.move_log) != 0:
@@ -48,6 +64,16 @@ class Game_state():
                 self.white_king_location = (move.start_row, move.start_col)
             elif move.piece_moved == "bK":
                 self.black_king_location = (move.start_row, move.start_col)
+
+            if move.is_en_passant_move:
+                self.board[move.end_row][move.end_col] = "--"
+                self.board[move.start_row][move.end_col] = move.piece_captured
+
+            self.en_passant_possible = move.prev_en_passant
+
+
+
+           
 
 
     def in_check(self):
@@ -145,27 +171,49 @@ class Game_state():
     def get_pawn_moves(self, r, c, moves):
         if self.white_to_move:
             if self.board[r-1][c] == "--":
-                moves.append(move((r,c),(r-1,c), self.board))
+                moves.append(Move((r,c),(r-1,c), self.board))
                 if r == 6 and self.board[r-2][c] == "--":
-                    moves.append(move((r,c),(r-2,c), self.board))
+                    moves.append(Move((r,c),(r-2,c), self.board))
+
             if c-1 >= 0: #Capture to the left
                 if self.board[r-1][c-1][0] == "b":
-                    moves.append(move((r,c),(r-1,c-1), self.board))
+                    moves.append(Move((r,c),(r-1,c-1), self.board))
+
+                elif (r-1,c-1) == self.en_passant_possible:
+                    moves.append(Move((r,c),(r-1,c-1), self.board, is_en_passant_move=True))
+
+
             if c+1 <= 7: #Capture to the right
                 if self.board[r-1][c+1][0] == "b":
-                    moves.append(move((r,c),(r-1,c+1), self.board))
+                    moves.append(Move((r,c),(r-1,c+1), self.board))
+
+                elif (r-1,c+1) == self.en_passant_possible:
+                    moves.append(Move((r,c),(r-1,c+1), self.board, is_en_passant_move=True))
+
 
         if self.white_to_move == False:
             if self.board[r+1][c] == "--":
-                moves.append(move((r,c),(r+1,c), self.board))
+                moves.append(Move((r,c),(r+1,c), self.board))
                 if r == 1 and self.board[r+2][c] == "--":
-                    moves.append(move((r,c),(r+2,c), self.board))
+                    moves.append(Move((r,c),(r+2,c), self.board))
+
+
             if c-1 >= 0: #Capture to the left (from white perspec)
                 if self.board[r+1][c-1][0] == "w":
-                    moves.append(move((r,c),(r+1,c-1), self.board))
+                    moves.append(Move((r,c),(r+1,c-1), self.board))
+
+                elif (r+1,c-1) == self.en_passant_possible:
+                    moves.append(Move((r,c),(r+1,c-1), self.board, is_en_passant_move=True))
+
             if c+1 <= 7: #Capture to the right (from white perspec)
                 if self.board[r+1][c+1][0] == "w":
-                    moves.append(move((r,c),(r+1,c+1), self.board))
+                    moves.append(Move((r,c),(r+1,c+1), self.board))
+
+                elif (r+1,c+1) == self.en_passant_possible:
+                    moves.append(Move((r,c),(r+1,c+1), self.board, is_en_passant_move=True))
+
+
+
 
     def get_rook_moves(self, r, c, moves):
         directions = ((-1,0),(1,0),(0,-1),(0,1))
@@ -177,9 +225,9 @@ class Game_state():
                 if 0 <= end_row <= 7 and 0 <= end_col <= 7:
                     end_piece = self.board[end_row][end_col]
                     if end_piece == "--":
-                        moves.append(move((r,c), (end_row, end_col), self.board))
+                        moves.append(Move((r,c), (end_row, end_col), self.board))
                     elif end_piece[0] == enemy_color:
-                        moves.append(move((r,c), (end_row, end_col), self.board))
+                        moves.append(Move((r,c), (end_row, end_col), self.board))
                         break
                     else:
                         break
@@ -197,9 +245,9 @@ class Game_state():
             if 0 <= end_row <= 7 and 0 <= end_col <= 7:
                 end_piece = self.board[end_row][end_col]
                 if end_piece == "--":
-                    moves.append(move((r,c), (end_row, end_col), self.board))
+                    moves.append(Move((r,c), (end_row, end_col), self.board))
                 elif end_piece[0] == enemy_color:
-                    moves.append(move((r,c), (end_row, end_col), self.board))
+                    moves.append(Move((r,c), (end_row, end_col), self.board))
                                   
                                 
 
@@ -214,9 +262,9 @@ class Game_state():
                 if 0 <= end_row <= 7 and 0 <= end_col <= 7:
                     end_piece = self.board[end_row][end_col]
                     if end_piece == "--":
-                        moves.append(move((r,c), (end_row, end_col), self.board))
+                        moves.append(Move((r,c), (end_row, end_col), self.board))
                     elif end_piece[0] == enemy_color:
-                        moves.append(move((r,c), (end_row, end_col), self.board))
+                        moves.append(Move((r,c), (end_row, end_col), self.board))
                         break
                     else:
                         break
@@ -240,9 +288,9 @@ class Game_state():
             if 0 <= end_row <= 7 and 0 <= end_col <= 7:
                 end_piece = self.board[end_row][end_col]
                 if end_piece == "--":
-                    moves.append(move((r,c), (end_row, end_col), self.board))
+                    moves.append(Move((r,c), (end_row, end_col), self.board))
                 elif end_piece[0] == enemy_color:
-                    moves.append(move((r,c), (end_row, end_col), self.board))
+                    moves.append(Move((r,c), (end_row, end_col), self.board))
         
 
 
@@ -252,7 +300,7 @@ class Game_state():
 
 
 
-class move():
+class Move():
 
     ranks_to_rows = {"1": 7, "2": 6, "3": 5, "4": 4,
                      "5": 3, "6":2, "7": 1, "8": 0}
@@ -264,7 +312,7 @@ class move():
 
 
 
-    def __init__(self, start_sq, end_sq, board):
+    def __init__(self, start_sq, end_sq, board, is_en_passant_move = False):
         self.start_row = start_sq[0]
         self.start_col = start_sq[1]
         self.end_row = end_sq[0]
@@ -272,9 +320,12 @@ class move():
         self.piece_moved = board[self.start_row][self.start_col]
         self.piece_captured = board[self.end_row][self.end_col]
         self.move_id = self.start_row*1000 + self.start_col*100 + self.end_row*10 + self.end_col
+        self.is_en_passant_move = is_en_passant_move
+        if is_en_passant_move:
+            self.piece_captured = "wp" if self.piece_moved == "bp" else "bp"
 
     def __eq__(self, other):
-        if isinstance(other, move):
+        if isinstance(other, Move):
             return self.move_id == other.move_id
 
     def get_rank_file(self, r, c):

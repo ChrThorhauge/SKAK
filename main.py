@@ -57,13 +57,15 @@ def main():
                     square_selected = (row, col)
                     player_clicks.append(square_selected)
                 if len(player_clicks) == 2:
-                    move = Engine.move(player_clicks[0], player_clicks[1], gs.board)
-                    if move in valid_moves: 
-                        gs.make_move(move)
-                        move_made = True
-                        print(move.get_chess_notation())
-                        square_selected = ()
-                        player_clicks = []
+                    move = Engine.Move(player_clicks[0], player_clicks[1], gs.board)
+                    for valid in valid_moves:
+                        if move == valid:
+                            gs.make_move(valid)  # play the engine's move so flags like en passant are kept
+                            move_made = True
+                            print(valid.get_chess_notation())
+                            square_selected = ()
+                            player_clicks = []
+                            break
                     else:
                         player_clicks = [square_selected]
 

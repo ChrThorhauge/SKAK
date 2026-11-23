@@ -1,0 +1,3 @@
+Version 0.3.0
+Added pawn promotion with vibe coded pop menu. 
+Note it pauses the game loop so any future clock and what not, also pauses.  

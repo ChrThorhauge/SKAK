@@ -45,10 +45,13 @@ class Game_state():
         if move.is_en_passant_move:
             self.board[move.start_row][move.end_col] = "--"
 
+        #Pawn promotion
+        if move.is_pawn_promotion:
+            self.board[move.end_row][move.end_col] = move.piece_moved[0] + move.promotion_choice
+
         #update possible en_passant_moves
         if move.piece_moved[1] == "p" and abs(move.start_row - move.end_row) == 2:
             self.en_passant_possible = ((move.start_row + move.end_row)//2, move.end_col)
-            print("ENPASSANT")
         else:
             self.en_passant_possible = ()
 
@@ -323,6 +326,10 @@ class Move():
         self.is_en_passant_move = is_en_passant_move
         if is_en_passant_move:
             self.piece_captured = "wp" if self.piece_moved == "bp" else "bp"
+
+        self.is_pawn_promotion = (self.piece_moved == "wp" and self.end_row == 0) or \
+                                 (self.piece_moved == "bp" and self.end_row == 7)
+        self.promotion_choice = "Q" # main.py changes this when the player picks another piece
 
     def __eq__(self, other):
         if isinstance(other, Move):

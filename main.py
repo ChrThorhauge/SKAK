@@ -60,6 +60,8 @@ def main():
                     move = Engine.Move(player_clicks[0], player_clicks[1], gs.board)
                     for valid in valid_moves:
                         if move == valid:
+                            if valid.is_pawn_promotion:
+                                valid.promotion_choice = choose_promotion(screen, clock, valid.piece_moved[0])
                             gs.make_move(valid)  # play the engine's move so flags like en passant are kept
                             move_made = True
                             print(valid.get_chess_notation())
@@ -87,6 +89,42 @@ def main():
         clock.tick(MAX_FPS)
         draw_game_state(screen, gs)
         p.display.flip()
+
+
+def choose_promotion(screen, clock, color):
+    """Shows Q, R, B, N to the right of the board and waits until one is clicked.
+    Returns the letter of the chosen piece."""
+    options = ["Q", "R", "B", "N"]
+    gap = 16
+    panel = p.Rect(DIMENSION*SQUARE_SIZE, 0, WIDTH - DIMENSION*SQUARE_SIZE, HEIGHT) # empty area right of the board
+    row_width = len(options)*SQUARE_SIZE + (len(options)-1)*gap
+    start_x = panel.left + (panel.width - row_width)//2
+    y = HEIGHT//2 - SQUARE_SIZE//2
+    boxes = [p.Rect(start_x + i*(SQUARE_SIZE + gap), y, SQUARE_SIZE, SQUARE_SIZE) for i in range(len(options))]
+
+    font = p.font.SysFont("Arial", 28, True)
+    title = font.render("Promote to:", True, p.Color("black"))
+
+    while True:
+        for e in p.event.get():
+            if e.type == p.QUIT:
+                p.quit()
+                raise SystemExit
+            elif e.type == p.MOUSEBUTTONDOWN:
+                for box, piece in zip(boxes, options):
+                    if box.collidepoint(e.pos):
+                        p.draw.rect(screen, p.Color("white"), panel) # remove the menu again
+                        return piece
+
+        mouse = p.mouse.get_pos()
+        p.draw.rect(screen, p.Color("white"), panel)
+        screen.blit(title, (panel.centerx - title.get_width()//2, y - 60))
+        for box, piece in zip(boxes, options):
+            box_color = (186, 202, 68) if box.collidepoint(mouse) else (238, 238, 210) # highlight on hover
+            p.draw.rect(screen, box_color, box, border_radius=8)
+            screen.blit(piece_images[color + piece], box)
+        p.display.flip()
+        clock.tick(MAX_FPS)
 
 
 def draw_game_state(screen, gs):

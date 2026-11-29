@@ -1,3 +1,8 @@
+Version 0.4.0
+Castle is done, still need wierd rules like 50 move and 3 move repeat and insuffcient material.  
+
+
+
 Version 0.3.0
 Added pawn promotion with vibe coded pop menu. 
 Note it pauses the game loop so any future clock and what not, also pauses.  

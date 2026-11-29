@@ -20,6 +20,9 @@ class Game_state():
         self.checkmate = False
         self.stalemate = False
         self.en_passant_possible = () ## coordinates of possible en_passant capture
+        self.current_castle_rights = CastleRights(True, True, True, True)
+        self.castle_rights_log = [CastleRights(self.current_castle_rights.wks, self.current_castle_rights.wqs,
+                                  self.current_castle_rights.bks, self.current_castle_rights.bqs)]
 
         self.white_king_location = (7,4)
         self.black_king_location = (0,4)
@@ -55,6 +58,22 @@ class Game_state():
         else:
             self.en_passant_possible = ()
 
+        # Castle move
+        if move.is_castle_move:
+            if move.end_col - move.start_col == 2: #kingside
+                self.board[move.end_row][move.end_col -1] = self.board[move.end_row][move.end_col +1]
+                self.board[move.end_row][move.end_col +1] = "--"
+            else: #queenside 
+                self.board[move.end_row][move.end_col + 1] = self.board[move.end_row][move.end_col -2]
+                self.board[move.end_row][move.end_col -2] = "--"
+
+        
+        ##update castling rights
+        self.update_castle_rights(move)
+        self.castle_rights_log.append(CastleRights(self.current_castle_rights.wks, self.current_castle_rights.wqs,
+                                  self.current_castle_rights.bks, self.current_castle_rights.bqs))
+
+
 
     def undo_move(self):
         if len(self.move_log) != 0:
@@ -74,9 +93,50 @@ class Game_state():
 
             self.en_passant_possible = move.prev_en_passant
 
+            ##Undo castle rights
+            self.castle_rights_log.pop()
+            last = self.castle_rights_log[-1]
+            self.current_castle_rights = CastleRights(last.wks, last.wqs, last.bks, last.bqs)
+            
+            #undo castle move
+            if move.is_castle_move:
+                if move.end_col - move.start_col == 2: #kingside
+                    self.board[move.end_row][move.end_col + 1] = self.board[move.end_row][move.end_col -1] #restore rook
+                    self.board[move.end_row][move.end_col - 1] = "--" #remove rook
+                else: #queenside
+                    self.board[move.end_row][move.end_col - 2] = self.board[move.end_row][move.end_col +1]
+                    self.board[move.end_row][move.end_col + 1] = "--"
 
 
-           
+    def update_castle_rights(self, move):
+        if move.piece_moved == "wK":
+            self.current_castle_rights.wks = False
+            self.current_castle_rights.wqs = False
+        elif move.piece_moved == "bK":
+            self.current_castle_rights.bks = False
+            self.current_castle_rights.bqs = False
+        # A rook leaving its starting corner
+        if move.piece_moved == "wR" and (move.start_row, move.start_col) == (7, 0):
+            self.current_castle_rights.wqs = False
+        elif move.piece_moved == "wR" and (move.start_row, move.start_col) == (7, 7):
+            self.current_castle_rights.wks = False
+        elif move.piece_moved == "bR" and (move.start_row, move.start_col) == (0, 0):
+            self.current_castle_rights.bqs = False
+        elif move.piece_moved == "bR" and (move.start_row, move.start_col) == (0, 7):
+            self.current_castle_rights.bks = False
+        # A rook captured on its starting corner
+        if move.piece_captured == "wR":
+            if (move.end_row, move.end_col) == (7, 0):
+                self.current_castle_rights.wqs = False
+            elif (move.end_row, move.end_col) == (7, 7):
+                self.current_castle_rights.wks = False
+        elif move.piece_captured == "bR":
+            if (move.end_row, move.end_col) == (0, 0):
+                self.current_castle_rights.bqs = False
+            elif (move.end_row, move.end_col) == (0, 7):
+                self.current_castle_rights.bks = False
+
+        
 
 
     def in_check(self):
@@ -89,6 +149,9 @@ class Game_state():
     def get_valid_moves(self):
         moves = [m for m in self.get_all_moves() if self.is_legal(m)]
 
+        king_row, king_col = self.white_king_location if self.white_to_move else self.black_king_location
+        self.get_castle_moves(king_row, king_col, moves)
+
         if len(moves) == 0:
             if self.in_check() == True:
                 self.checkmate = True
@@ -98,6 +161,7 @@ class Game_state():
 
             self.checkmate = False
             self.stalemate = False
+
         return moves
     
 
@@ -155,9 +219,6 @@ class Game_state():
 
         self.white_to_move = not self.white_to_move
         return in_check
-
-        
-
 
 
     def get_all_moves(self):
@@ -296,8 +357,41 @@ class Game_state():
                     moves.append(Move((r,c), (end_row, end_col), self.board))
         
 
+    def get_castle_moves(self, r, c, moves):
+        if self.in_check():
+            return
+        if (self.white_to_move and self.current_castle_rights.wks) or (not self.white_to_move and self.current_castle_rights.bks):
+            self.get_kingside_castle_moves(r, c, moves)
+        if (self.white_to_move and self.current_castle_rights.wqs) or (not self.white_to_move and self.current_castle_rights.bqs):
+            self.get_queenside_castle_moves(r, c, moves)
+        
 
-    
+    # `moves` already holds only legal moves here, so a one-step king move being
+    # in the list means the king can stand on that square = it isn't attacked.
+    def get_kingside_castle_moves(self, r, c, moves):
+        if self.board[r][c+1] == "--" and self.board[r][c+2] == "--":
+            if Move((r,c),(r,c+1), self.board) in moves:   # passing square (f) is safe
+                castle = Move((r,c),(r,c+2), self.board, is_castle_move = True)
+                if self.is_legal(castle):                  # landing square (g) is safe
+                    moves.append(castle)
+
+
+    def get_queenside_castle_moves(self, r, c, moves):
+        if self.board[r][c-1] == "--" and self.board[r][c-2] == "--" and self.board[r][c-3] == "--":
+            if Move((r,c),(r,c-1), self.board) in moves:   # passing square (d) is safe
+                castle = Move((r,c),(r,c-2), self.board, is_castle_move = True)
+                if self.is_legal(castle):                  # landing square (c) is safe
+                    moves.append(castle)
+
+
+ 
+class CastleRights():
+    def __init__(self, wks, wqs, bks, bqs):
+        self.wks = wks
+        self.wqs = wqs
+        self.bks = bks
+        self.bqs = bqs
+
 
                     
 
@@ -315,7 +409,7 @@ class Move():
 
 
 
-    def __init__(self, start_sq, end_sq, board, is_en_passant_move = False):
+    def __init__(self, start_sq, end_sq, board, is_en_passant_move = False, is_castle_move = False):
         self.start_row = start_sq[0]
         self.start_col = start_sq[1]
         self.end_row = end_sq[0]
@@ -331,6 +425,10 @@ class Move():
                                  (self.piece_moved == "bp" and self.end_row == 7)
         self.promotion_choice = "Q" # main.py changes this when the player picks another piece
 
+        #Castle stuff
+        self.is_castle_move = is_castle_move
+        
+        
     def __eq__(self, other):
         if isinstance(other, Move):
             return self.move_id == other.move_id

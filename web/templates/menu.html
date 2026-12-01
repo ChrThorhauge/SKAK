@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}SKAK · Menu{% endblock %}
+{% block content %}
+<div class="menu">
+  <section class="card">
+    <h2>Player vs Player</h2>
+    <p class="muted">Create a game and send the code or link to a friend.</p>
+    <form method="post" action="{{ url_for('new_pvp') }}">
+      <button class="primary">Create game</button>
+    </form>
+    <hr>
+    <form method="post" action="{{ url_for('join') }}" class="inline">
+      <input name="code" placeholder="Game code" required maxlength="6" autocomplete="off" class="code-input">
+      <button>Join</button>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>Player vs AI</h2>
+    <p class="muted">The computer plays random legal moves for now.</p>
+    <form method="post" action="{{ url_for('new_ai') }}">
+      <div class="color-pick">
+        <label><input type="radio" name="color" value="white" checked> White</label>
+        <label><input type="radio" name="color" value="black"> Black</label>
+      </div>
+      <button class="primary">Play</button>
+    </form>
+  </section>
+</div>
+{% endblock %}

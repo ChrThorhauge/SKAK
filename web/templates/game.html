@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}SKAK · {{ game.code }}{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="https://unpkg.com/@chrisoakman/chessboardjs@1.0.0/dist/chessboard-1.0.0.min.css">
+{% endblock %}
+{% block content %}
+<div class="game"
+     id="game"
+     data-code="{{ game.code }}"
+     data-poll-ms="{{ poll_ms }}"
+     data-state-url="{{ url_for('api_state', code=game.code) }}"
+     data-move-url="{{ url_for('api_move', code=game.code) }}"
+     data-piece-url="{{ url_for('piece_image', piece='PIECE') }}">
+  <div class="board-col">
+    <div class="player top" id="player-top"></div>
+    <div id="board"></div>
+    <div class="player bottom" id="player-bottom"></div>
+  </div>
+
+  <aside class="side card">
+    <div id="status" class="status">Loading…</div>
+    <div id="share" class="share hidden">
+      <p>Send this to your friend:</p>
+      <div class="share-row">
+        <code id="share-code">{{ game.code }}</code>
+        <input id="share-link" readonly>
+        <button type="button" id="copy">Copy link</button>
+      </div>
+    </div>
+    <h3>Moves</h3>
+    <ol id="moves" class="moves"></ol>
+    <p><a href="{{ url_for('menu') }}">Back to menu</a></p>
+  </aside>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="https://unpkg.com/@chrisoakman/chessboardjs@1.0.0/dist/chessboard-1.0.0.min.js"></script>
+<script src="{{ url_for('static', filename='game.js') }}"></script>
+{% endblock %}

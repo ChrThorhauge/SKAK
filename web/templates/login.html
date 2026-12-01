@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}SKAK · Log in{% endblock %}
+{% block content %}
+<section class="card narrow">
+  <div class="tabs">
+    <button type="button" class="tab {% if tab == 'login' %}active{% endif %}" data-tab="login">Log in</button>
+    <button type="button" class="tab {% if tab == 'register' %}active{% endif %}" data-tab="register">Create account</button>
+  </div>
+
+  <form id="login" class="panel {% if tab != 'login' %}hidden{% endif %}" method="post" action="{{ url_for('login') }}">
+    <label>Username <input name="username" autocomplete="username" required></label>
+    <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
+    <button class="primary">Log in</button>
+  </form>
+
+  <form id="register" class="panel {% if tab != 'register' %}hidden{% endif %}" method="post" action="{{ url_for('register') }}">
+    <label>Username <input name="username" autocomplete="username" required minlength="3" maxlength="20" pattern="[A-Za-z0-9_\-]+"></label>
+    <label>Password <input name="password" type="password" autocomplete="new-password" required minlength="4"></label>
+    <label>Repeat password <input name="password2" type="password" autocomplete="new-password" required minlength="4"></label>
+    <button class="primary">Create account</button>
+  </form>
+
+  {% if admin_bypass %}
+  <form method="post" action="{{ url_for('admin_login') }}" class="admin">
+    <button class="ghost">Admin (dev) login</button>
+    <small>Dev only · turn off with DEV_ADMIN_BYPASS in web/config.py</small>
+  </form>
+  {% endif %}
+</section>
+<script>
+  document.querySelectorAll(".tab").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      document.querySelectorAll(".tab").forEach(function (b) { b.classList.toggle("active", b === btn); });
+      document.querySelectorAll(".panel").forEach(function (p) { p.classList.toggle("hidden", p.id !== btn.dataset.tab); });
+    });
+  });
+</script>
+{% endblock %}

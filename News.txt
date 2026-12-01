@@ -1,8 +1,35 @@
+Version 0.5.1
+Draw by repetition.
+
+Version 0.5.0
+New vibecode_ui.py on top of the engine. It only reads the game state, never changes the rules.
+Every call to it in main.py is marked # VIBECODE so it is easy to rip out.
+- Highlights: selected piece, last move, legal move dots, red glow on a king in check.
+- Drag and drop moves. Promotion picker now shows on the board instead of the side.
+- Side panel: players, captured pieces + material lead, whose turn, scrollable move list (Qh5+ style).
+- Sounds for move, capture, castle, check and game over. M = mute, P = switch piece set.
+- Window is bigger: 1024x512 -> 1200x720, 80px squares, board and panel sit on a dark background.
+- Removed the red "Check!" text, the board already shows it.
+
+
+
 Version 0.4.0
-Castle is done, still need wierd rules like 50 move and 3 move repeat and insuffcient material.  
+Castle is done, still need wierd rules like 50 move and 3 move repeat and insuffcient material.
 
 
 
 Version 0.3.0
-Added pawn promotion with vibe coded pop menu. 
-Note it pauses the game loop so any future clock and what not, also pauses.  
+Added pawn promotion with vibe coded pop menu.
+Note it pauses the game loop so any future clock and what not, also pauses.
+
+
+
+Version 0.2.0
+En passant works. The en passant square is saved on each move so undo works too.
+main.py now plays the engine's own move so flags like en passant are kept.
+
+
+
+Version 0.1.0
+Check and checkmate (and stalemate). Moves that leave your own king in check are filtered out.
+Added TODO.py with the to do list.

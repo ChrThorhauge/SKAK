@@ -1,12 +1,13 @@
 import pygame as p
 import Engine
+import vibecode_ui  # VIBECODE
 
 
-WIDTH = 1024
-HEIGHT = 512
+WIDTH = 1200  # VIBECODE: was 1024
+HEIGHT = 720  # VIBECODE: was 512
 DIMENSION = 8
-SQUARE_SIZE = HEIGHT // DIMENSION
-MAX_FPS = 15
+SQUARE_SIZE = 80  # VIBECODE: was HEIGHT // DIMENSION (board no longer fills the window height)
+MAX_FPS = 60  # VIBECODE: was 15, raised so dragging pieces is smooth
 
 #hello
 
@@ -33,6 +34,7 @@ def main():
     gs = Engine.Game_state()
 
     load_images()
+    vibecode_ui.setup(piece_images, SQUARE_SIZE, WIDTH, HEIGHT)  # VIBECODE
     running = True
 
     square_selected = () # no square is selected initially
@@ -43,14 +45,17 @@ def main():
 
     while running:
         for e in p.event.get():
+            vibecode_ui.handle_event(e, square_selected)  # VIBECODE: dragging, scrolling, P / M keys
             if e.type == p.QUIT:
                 running = False
-            
-            elif e.type == p.MOUSEBUTTONDOWN:
-                location = p.mouse.get_pos()
+
+            elif e.type == p.MOUSEBUTTONDOWN or vibecode_ui.is_drop(e):  # VIBECODE: dropping a dragged piece counts as the 2nd click
+                if not vibecode_ui.is_board_click(e):  # VIBECODE: ignore clicks on the side panel
+                    continue  # VIBECODE
+                location = vibecode_ui.to_board(e.pos)  # VIBECODE: was p.mouse.get_pos() (the board now sits inside a margin)
                 col = location[0] // SQUARE_SIZE
                 row = location[1] // SQUARE_SIZE
-                if square_selected == (row, col):
+                if square_selected == (row, col) and e.type == p.MOUSEBUTTONUP:  # VIBECODE: deselect on release (was: on press) so a selected piece can still be dragged
                     square_selected = ()
                     player_clicks = []
                 else:
@@ -61,8 +66,9 @@ def main():
                     for valid in valid_moves:
                         if move == valid:
                             if valid.is_pawn_promotion:
-                                valid.promotion_choice = choose_promotion(screen, clock, valid.piece_moved[0])
+                                valid.promotion_choice = vibecode_ui.choose_promotion(screen, clock, gs, valid)  # VIBECODE: was choose_promotion(screen, clock, valid.piece_moved[0])
                             gs.make_move(valid)  # play the engine's move so flags like en passant are kept
+                            vibecode_ui.on_move(gs, valid, valid_moves)  # VIBECODE: move list name + queue sound
                             move_made = True
                             print(valid.get_chess_notation())
                             square_selected = ()
@@ -70,24 +76,32 @@ def main():
                             break
                     else:
                         player_clicks = [square_selected]
+                vibecode_ui.start_drag(gs, square_selected, e)  # VIBECODE: pick up the selected piece
 
             elif e.type == p.KEYDOWN:
                 if e.key == p.K_z:
                     gs.undo_move()
                     move_made = True
+                    square_selected = ()  # VIBECODE: clear the selection on undo
+                    player_clicks = []  # VIBECODE
 
         if move_made:
             move_made = False
             valid_moves = gs.get_valid_moves()
+            if gs.draw_by_repetition:
+                valid_moves = []  # game over: no more moves (Z still undoes)
+            vibecode_ui.on_position_changed(gs)  # VIBECODE: check status + sounds
 
             if gs.checkmate:
                 print("Black wins" if gs.white_to_move else "White wins")
             elif gs.stalemate:
                 print("Stalemate!")
+            elif gs.draw_by_repetition:
+                print("Draw by repetition")
 
 
         clock.tick(MAX_FPS)
-        draw_game_state(screen, gs)
+        vibecode_ui.draw(screen, gs, square_selected, valid_moves)  # VIBECODE: was draw_game_state(screen, gs)
         p.display.flip()
 
 

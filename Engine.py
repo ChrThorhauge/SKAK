@@ -30,6 +30,19 @@ class Game_state():
         self.move_functions = {"p": self.get_pawn_moves, "R": self.get_rook_moves, "N": self.get_knight_moves,
                                "B": self.get_bishop_moves, "Q": self.get_queen_moves, "K": self.get_king_moves}
 
+        self.draw_by_repetition = False
+        self.position_log = [self.position_key()]   # the starting position counts too
+
+    def position_key(self):
+        cr = self.current_castle_rights
+        return (tuple(tuple(row) for row in self.board),
+            self.white_to_move,
+            (cr.wks, cr.wqs, cr.bks, cr.bqs),
+            self.en_passant_possible)
+
+
+
+
     def make_move(self, move):
         move.prev_en_passant = self.en_passant_possible
 
@@ -73,10 +86,11 @@ class Game_state():
         self.castle_rights_log.append(CastleRights(self.current_castle_rights.wks, self.current_castle_rights.wqs,
                                   self.current_castle_rights.bks, self.current_castle_rights.bqs))
 
-
+        self.position_log.append(self.position_key())
 
     def undo_move(self):
         if len(self.move_log) != 0:
+            self.position_log.pop()
             move = self.move_log.pop()
             self.board[move.start_row][move.start_col] = move.piece_moved
             self.board[move.end_row][move.end_col] = move.piece_captured
@@ -161,6 +175,8 @@ class Game_state():
 
             self.checkmate = False
             self.stalemate = False
+
+        self.draw_by_repetition = self.position_log.count(self.position_log[-1]) >= 3
 
         return moves
     

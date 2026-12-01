@@ -1,2 +1,5 @@
 __pycache__/
 *.pyc
+
+# VIBECODE: downloaded sound files (e.g. Lichess sounds are not free to redistribute)
+sounds/

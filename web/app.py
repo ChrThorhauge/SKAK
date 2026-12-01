@@ -1,0 +1,226 @@
+"""
+Flask web app for playing the SKAK engine in the browser.
+
+    python app.py          # LAN mode: 0.0.0.0:5000, debug OFF  (friends can connect)
+    python app.py --dev    # dev mode: 127.0.0.1:5000, debug ON (only this PC)
+"""
+
+import argparse
+import os
+import secrets
+from datetime import timedelta
+from functools import wraps
+
+from flask import (Flask, abort, flash, jsonify, redirect, render_template,
+                   request, send_from_directory, session, url_for)
+
+import config
+from game_store import GameError, GameStore
+from storage import GameArchive, UserError, UserStore
+
+# chessboard.js piece code -> file name in your images folder ("wP" -> "wp.png")
+PIECE_FILES = {c + p: c + (p if p != "P" else "p") + ".png" for c in "wb" for p in "KQRBNP"}
+
+
+def load_secret_key(data_dir):
+    """SKAK_SECRET_KEY env var, else data/secret_key (created on first run, gitignored)."""
+    key = os.environ.get("SKAK_SECRET_KEY")
+    if key:
+        return key
+    path = os.path.join(data_dir, "secret_key")
+    if not os.path.exists(path):
+        os.makedirs(data_dir, exist_ok=True)
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(secrets.token_hex(32))
+    with open(path, encoding="utf-8") as f:
+        return f.read().strip()
+
+
+def create_app(overrides=None):
+    app = Flask(__name__)
+    app.config.update(
+        DATA_DIR=config.DATA_DIR,
+        DEV_ADMIN_BYPASS=config.DEV_ADMIN_BYPASS,
+        ADMIN_USERNAME=config.ADMIN_USERNAME,
+        PIECE_IMAGES_DIR=config.PIECE_IMAGES_DIR,
+        POLL_INTERVAL_MS=config.POLL_INTERVAL_MS,
+        SESSION_COOKIE_SAMESITE="Lax",
+        SESSION_COOKIE_HTTPONLY=True,
+        PERMANENT_SESSION_LIFETIME=timedelta(days=30),
+    )
+    if overrides:
+        app.config.update(overrides)
+    if not app.config.get("SECRET_KEY"):
+        app.config["SECRET_KEY"] = load_secret_key(app.config["DATA_DIR"])
+
+    data_dir = app.config["DATA_DIR"]
+    users = UserStore(os.path.join(data_dir, "users.json"), config.DEFAULT_RATING)
+    games = GameStore(GameArchive(os.path.join(data_dir, "games.json")))
+    app.extensions["skak_users"] = users
+    app.extensions["skak_games"] = games
+
+    # ------------------------------------------------------------ helpers
+
+    def current_user():
+        name = session.get("user")
+        if name and users.get(name):
+            return users.get(name)["username"]
+        return None
+
+    def log_in(username):
+        session.clear()
+        session.permanent = True
+        session["user"] = username
+
+    def login_required(view):
+        @wraps(view)
+        def wrapper(*args, **kwargs):
+            if current_user() is None:
+                if request.path.startswith("/api/"):
+                    return jsonify(error="Not logged in."), 401
+                return redirect(url_for("login"))
+            return view(*args, **kwargs)
+        return wrapper
+
+    @app.context_processor
+    def inject_globals():
+        return {"user": current_user(), "admin_bypass": app.config["DEV_ADMIN_BYPASS"]}
+
+    @app.errorhandler(GameError)
+    def handle_game_error(err):
+        if request.path.startswith("/api/"):
+            return jsonify(error=err.message), err.http_status
+        flash(err.message, "error")
+        return redirect(url_for("menu"))
+
+    # ------------------------------------------------------------ auth
+
+    @app.get("/")
+    def index():
+        return redirect(url_for("menu" if current_user() else "login"))
+
+    @app.route("/login", methods=["GET", "POST"])
+    def login():
+        if request.method == "POST":
+            user = users.verify(request.form.get("username"), request.form.get("password"))
+            if user is None:
+                flash("Wrong username or password.", "error")
+                return render_template("login.html", tab="login"), 401
+            log_in(user["username"])
+            return redirect(url_for("menu"))
+        if current_user():
+            return redirect(url_for("menu"))
+        return render_template("login.html", tab="login")
+
+    @app.post("/register")
+    def register():
+        password = request.form.get("password", "")
+        if password != request.form.get("password2", ""):
+            flash("The passwords don't match.", "error")
+            return render_template("login.html", tab="register"), 400
+        try:
+            user = users.create(request.form.get("username"), password)
+        except UserError as e:
+            flash(str(e), "error")
+            return render_template("login.html", tab="register"), 400
+        log_in(user["username"])
+        return redirect(url_for("menu"))
+
+    @app.post("/admin-login")
+    def admin_login():
+        if not app.config["DEV_ADMIN_BYPASS"]:
+            abort(404)
+        admin = users.ensure_passwordless(app.config["ADMIN_USERNAME"])
+        log_in(admin["username"])
+        return redirect(url_for("menu"))
+
+    @app.post("/logout")
+    def logout():
+        session.clear()
+        return redirect(url_for("login"))
+
+    # ------------------------------------------------------------ menu / lobby
+
+    @app.get("/menu")
+    @login_required
+    def menu():
+        return render_template("menu.html")
+
+    @app.post("/play/pvp")
+    @login_required
+    def new_pvp():
+        game = games.create_pvp(current_user())
+        return redirect(url_for("game_page", code=game.code))
+
+    @app.post("/play/join")
+    @login_required
+    def join():
+        game = games.join(request.form.get("code", ""), current_user())
+        return redirect(url_for("game_page", code=game.code))
+
+    @app.post("/play/ai")
+    @login_required
+    def new_ai():
+        game = games.create_ai(current_user(), request.form.get("color"))
+        return redirect(url_for("game_page", code=game.code))
+
+    @app.get("/game/<code>")
+    @login_required
+    def game_page(code):
+        game = games.require(code)
+        if game.color_of(current_user()) is None and game.open_seat:
+            return render_template("join.html", game=game)   # share link -> join button
+        return render_template("game.html", game=game,
+                               poll_ms=app.config["POLL_INTERVAL_MS"])
+
+    # ------------------------------------------------------------ JSON API
+
+    @app.get("/api/game/<code>")
+    @login_required
+    def api_state(code):
+        return jsonify(games.require(code).to_dict(current_user()))
+
+    @app.post("/api/game/<code>/move")
+    @login_required
+    def api_move(code):
+        data = request.get_json(silent=True) or {}
+        move = data.get("move")
+        if not isinstance(move, str) or not move:
+            return jsonify(error="Send JSON like {\"move\": \"e2e4\"}."), 400
+        game = games.move(code, current_user(), move)
+        return jsonify(game.to_dict(current_user()))
+
+    # ------------------------------------------------------------ piece images
+
+    @app.get("/pieces/<piece>.png")
+    def piece_image(piece):
+        filename = PIECE_FILES.get(piece)
+        if filename is None:
+            abort(404)
+        response = send_from_directory(app.config["PIECE_IMAGES_DIR"], filename)
+        response.cache_control.max_age = 86400
+        return response
+
+    return app
+
+
+def main():
+    parser = argparse.ArgumentParser(description="SKAK web server")
+    parser.add_argument("--dev", action="store_true",
+                        help="debug mode, only reachable from this PC (127.0.0.1)")
+    parser.add_argument("--port", type=int, default=config.PORT)
+    args = parser.parse_args()
+
+    app = create_app()
+    if args.dev:
+        # Flask's debugger lets anyone who can reach it run code -> localhost only.
+        app.run(host="127.0.0.1", port=args.port, debug=True)
+    else:
+        if config.DEV_ADMIN_BYPASS:
+            print(" * WARNING: DEV_ADMIN_BYPASS is on (web/config.py): anyone on the "
+                  "network can log in as admin.")
+        app.run(host=config.HOST, port=args.port, debug=False, threaded=True)
+
+
+if __name__ == "__main__":
+    main()

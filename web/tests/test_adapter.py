@@ -113,6 +113,47 @@ def test_en_passant_removes_the_pawn():
     assert d["board"][3][3] == "."
 
 
+def test_standard_notation():
+    game = adapter.new_game()
+    play(game, ["e2e4", "d7d5", "e4d5", "g8f6", "g1f3", "f6d5", "f1c4", "e7e6", "e1g1"])
+    assert adapter.to_dict(game)["san"] == ["e4", "d5", "exd5", "Nf6", "Nf3", "Nxd5", "Bc4", "e6", "O-O"]
+
+
+def test_notation_check_mate_promotion_and_disambiguation():
+    game = adapter.new_game()
+    play(game, FOOLS_MATE)
+    assert adapter.to_dict(game)["san"] == ["f3", "e5", "g4", "Qh4#"]
+
+    game = adapter.new_game()
+    play(game, ["e2e4", "f7f5", "d1h5"])
+    assert adapter.to_dict(game)["san"][-1] == "Qh5+"
+
+    game = adapter.new_game()
+    play(game, ["d2d4", "a7a6", "g1f3", "a6a5", "b1d2"])
+    assert adapter.to_dict(game)["san"][-1] == "Nbd2"           # Nf3 could also go to d2
+
+    game = adapter.new_game()
+    play(game, ["e2e4", "d7d5", "e4d5", "c7c6", "d5c6", "g8f6", "c6b7", "b8d7", "b7a8q"])
+    assert adapter.to_dict(game)["san"][-1] == "bxa8=Q"
+
+
+def test_history_captured_and_check_square():
+    game = adapter.new_game()
+    play(game, ["e2e4", "d7d5", "e4d5", "d8d5", "b1c3", "d5e5", "g1e2"])
+    d = adapter.to_dict(game)
+    assert d["captured"] == {"white": ["p"], "black": ["P"]}
+    assert d["history"][2] == {"uci": "e4d5", "san": "exd5", "capture": True, "castle": False,
+                               "check": False, "status": "ongoing"}
+    assert d["history"][5]["check"] is True and d["san"][5] == "Qe5+"
+    assert d["check_square"] is None                             # Ne2 blocked the check
+
+    game = adapter.new_game()
+    play(game, FOOLS_MATE)
+    d = adapter.to_dict(game)
+    assert d["check_square"] == "e1"
+    assert d["history"][-1]["status"] == "checkmate"
+
+
 def test_ai_returns_a_legal_move():
     game = adapter.new_game()
     for _ in range(10):

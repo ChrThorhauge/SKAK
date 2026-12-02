@@ -8,12 +8,14 @@ Flask web app for playing the SKAK engine in the browser.
 import argparse
 import os
 import secrets
+import socket
 from datetime import timedelta
 from functools import wraps
+from urllib.parse import urlsplit
 
 from flask import (Flask, Response, abort, flash, jsonify, redirect, render_template,
                    request, send_file, send_from_directory, session, url_for)
-
+        
 import config
 import sounds
 from game_store import GameError, GameStore
@@ -21,6 +23,24 @@ from storage import GameArchive, UserError, UserStore
 
 # piece names as in your images folders: wK, bQ, ..., wp, bp
 PIECE_NAMES = {c + p for c in "wb" for p in ("K", "Q", "R", "B", "N", "p")}
+
+
+LOCAL_HOSTS = {"127.0.0.1", "localhost", "::1", "[::1]"}
+
+
+def lan_ip():
+    """This PC's address on the local network, e.g. 192.168.0.229 (None if unknown).
+    Connecting a UDP socket sends nothing; it only asks Windows which network
+    interface it would use."""
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        s.connect(("10.255.255.255", 1))
+        ip = s.getsockname()[0]
+        return None if ip.startswith("127.") else ip
+    except OSError:
+        return None
+    finally:
+        s.close()
 
 
 def load_secret_key(data_dir):
@@ -45,6 +65,7 @@ def create_app(overrides=None):
         ADMIN_USERNAME=config.ADMIN_USERNAME,
         PIECE_SETS=config.PIECE_SETS,
         SOUND_DIR=config.SOUND_DIR,
+        SHARE_HOST=config.SHARE_HOST,
         POLL_INTERVAL_MS=config.POLL_INTERVAL_MS,
         SESSION_COOKIE_SAMESITE="Lax",
         SESSION_COOKIE_HTTPONLY=True,
@@ -80,13 +101,36 @@ def create_app(overrides=None):
             if current_user() is None:
                 if request.path.startswith("/api/"):
                     return jsonify(error="Not logged in."), 401
-                return redirect(url_for("login"))
+                return redirect(url_for("login", next=request.path))
             return view(*args, **kwargs)
         return wrapper
 
+    def share_url(code):
+        """Game link for friends. If you opened the site as 127.0.0.1/localhost
+        (only works on your PC), use this PC's LAN address instead."""
+        path = url_for("game_page", code=code)
+        here = urlsplit(request.host_url)
+        if here.hostname in LOCAL_HOSTS:
+            ip = app.config["SHARE_HOST"] or lan_ip()
+            if ip:
+                return f"http://{ip}" + (f":{here.port}" if here.port else "") + path
+        return request.host_url.rstrip("/") + path
+
+    def safe_next():
+        """Where to go after logging in (e.g. a shared game link). Only paths
+        on this site are accepted, so the link can't send people elsewhere."""
+        target = request.values.get("next", "")
+        if target.startswith("/") and not target.startswith("//") and "\\" not in target:
+            return target
+        return None
+
+    def after_login():
+        return redirect(safe_next() or url_for("menu"))
+
     @app.context_processor
     def inject_globals():
-        return {"user": current_user(), "admin_bypass": app.config["DEV_ADMIN_BYPASS"]}
+        return {"user": current_user(), "admin_bypass": app.config["DEV_ADMIN_BYPASS"],
+                "next_url": safe_next()}
 
     @app.errorhandler(GameError)
     def handle_game_error(err):
@@ -109,9 +153,9 @@ def create_app(overrides=None):
                 flash("Wrong username or password.", "error")
                 return render_template("login.html", tab="login"), 401
             log_in(user["username"])
-            return redirect(url_for("menu"))
+            return after_login()
         if current_user():
-            return redirect(url_for("menu"))
+            return after_login()
         return render_template("login.html", tab="login")
 
     @app.post("/register")
@@ -126,7 +170,7 @@ def create_app(overrides=None):
             flash(str(e), "error")
             return render_template("login.html", tab="register"), 400
         log_in(user["username"])
-        return redirect(url_for("menu"))
+        return after_login()
 
     @app.post("/admin-login")
     def admin_login():
@@ -134,7 +178,7 @@ def create_app(overrides=None):
             abort(404)
         admin = users.ensure_passwordless(app.config["ADMIN_USERNAME"])
         log_in(admin["username"])
-        return redirect(url_for("menu"))
+        return after_login()
 
     @app.post("/logout")
     def logout():
@@ -174,6 +218,7 @@ def create_app(overrides=None):
             return render_template("join.html", game=game)   # share link -> join button
         return render_template(
             "game.html", game=game, poll_ms=app.config["POLL_INTERVAL_MS"],
+            share_url=share_url(game.code),
             piece_sets=list(app.config["PIECE_SETS"]),
             sound_manifest=sounds.manifest(app.config["SOUND_DIR"],
                                            lambda n: url_for("sound", name=n)))

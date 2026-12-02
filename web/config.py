@@ -15,6 +15,10 @@ ADMIN_USERNAME = "admin"
 # --- Network ----------------------------------------------------------------
 HOST = "0.0.0.0"        # listen on all interfaces -> reachable from the Wi-Fi
 PORT = 5000
+# Address put in the "Copy link" game links when you browse via 127.0.0.1 /
+# localhost (those only work on your own PC). None = detect this PC's LAN IP.
+# Set it (e.g. "192.168.0.229") if the detected one is wrong, e.g. with a VPN.
+SHARE_HOST = None
 
 # --- Files ------------------------------------------------------------------
 DATA_DIR = os.path.join(WEB_DIR, "data")          # users.json, games.json, secret_key

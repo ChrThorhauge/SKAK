@@ -503,8 +503,7 @@
   window.addEventListener("resize", resize);
   resize();
 
-  var link = document.getElementById("share-link");
-  link.value = window.location.origin + window.location.pathname;
+  var link = document.getElementById("share-link");   // filled in by the server (LAN address)
   document.getElementById("copy").addEventListener("click", function () {
     link.select();
     if (navigator.clipboard && window.isSecureContext) { navigator.clipboard.writeText(link.value); }

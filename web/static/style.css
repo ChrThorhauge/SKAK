@@ -101,6 +101,8 @@ button.link:hover { color: var(--text); }
          background: var(--card-bg); border: 1px solid var(--border); }
 .flash.error { color: var(--danger); }
 
+.invite { margin: 0 0 16px; padding: 10px 12px; border-radius: 8px; background: var(--card-bg); color: var(--text); font-size: 14px; }
+.invite strong { color: var(--accent); letter-spacing: .08em; }
 .tabs { display: flex; gap: 4px; margin-bottom: 18px; border-bottom: 1px solid var(--border); }
 .tab { border: none; border-bottom: 2px solid transparent; border-radius: 0; background: none; color: var(--muted); }
 .tab:hover { background: none; color: var(--text); }

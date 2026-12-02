@@ -32,7 +32,7 @@ def pvp(make_client):
 def test_login_page_and_redirects(make_client):
     c = make_client()
     assert c.get("/").headers["Location"].endswith("/login")
-    assert c.get("/menu").headers["Location"].endswith("/login")
+    assert c.get("/menu").headers["Location"].endswith("/login?next=/menu")
     assert c.get("/api/game/ABCDEF").status_code == 401
     assert c.get("/login").status_code == 200
 
@@ -92,6 +92,56 @@ def test_admin_bypass_disabled(tmp_path):
     assert b"Admin (dev) login" not in c.get("/login").data
     assert c.post("/admin-login").status_code == 404
     assert c.get("/menu").status_code == 302
+
+
+def test_shared_link_survives_login_and_signup(make_client):
+    alice = make_client("alice")
+    code = game_code(alice.post("/play/pvp"))
+
+    # a friend opens the link without being logged in
+    friend = make_client()
+    r = friend.get(f"/game/{code}")
+    assert r.status_code == 302 and r.headers["Location"].endswith(f"/login?next=/game/{code}")
+    page = friend.get(r.headers["Location"])
+    assert b"invited to game" in page.data and code.encode() in page.data
+    assert f'name="next" value="/game/{code}"'.encode() in page.data
+
+    # ...creates an account and lands on the join screen
+    r = friend.post("/register", data={"username": "bob", "password": "pw1234",
+                                       "password2": "pw1234", "next": f"/game/{code}"})
+    assert r.headers["Location"].endswith(f"/game/{code}")
+    assert b"Join game" in friend.get(f"/game/{code}").data
+
+    # logging in works the same way
+    other = make_client()
+    r = other.post("/login", data={"username": "bob", "password": "pw1234", "next": f"/game/{code}"})
+    assert r.headers["Location"].endswith(f"/game/{code}")
+
+
+@pytest.mark.parametrize("bad", ["//evil.example", "https://evil.example/x", "\\\\evil", "/\\evil.example"])
+def test_login_next_cannot_leave_the_site(make_client, bad):
+    make_client("alice", "pw1234")
+    c = make_client()
+    r = c.post("/login", data={"username": "alice", "password": "pw1234", "next": bad})
+    assert r.headers["Location"].endswith("/menu")
+
+
+def test_share_link_uses_lan_address_not_localhost(app, make_client, monkeypatch):
+    import app as app_module
+    monkeypatch.setattr(app_module, "lan_ip", lambda: "192.168.0.50")
+    alice = make_client("alice", "pw1234")
+    code = game_code(alice.post("/play/pvp"))
+
+    def link_seen_via(base):
+        # cookies are per host, so log in on that address first
+        alice.post("/login", data={"username": "alice", "password": "pw1234"}, base_url=base)
+        return alice.get(f"/game/{code}", base_url=base).data
+
+    assert f'value="http://192.168.0.50:5000/game/{code}"'.encode() in link_seen_via("http://127.0.0.1:5000")
+    # opened via the LAN IP: keep it
+    assert f'value="http://192.168.0.229:5000/game/{code}"'.encode() in link_seen_via("http://192.168.0.229:5000")
+    app.config["SHARE_HOST"] = "10.0.0.7"                                      # manual override
+    assert f'value="http://10.0.0.7:5000/game/{code}"'.encode() in link_seen_via("http://localhost:5000")
 
 
 # ------------------------------------------------------------------ PvP

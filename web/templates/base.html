@@ -8,12 +8,13 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
   {% block head %}{% endblock %}
 </head>
-<body>
+<body class="{% block body_class %}{% endblock %}">
   <header class="topbar">
     <a class="brand" href="{{ url_for('index') }}">SKAK</a>
     {% if user %}
       <div class="who">
-        <span>{{ user }}</span>
+        <a href="{{ url_for('menu') }}">Menu</a>
+        <span class="user">{{ user }}</span>
         <form method="post" action="{{ url_for('logout') }}">
           <button class="link">Log out</button>
         </form>

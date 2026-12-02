@@ -47,7 +47,32 @@ machine.
 3. They create an account, then join your game with the 6-letter code, or you send them the
    link shown next to the board.
 
-The board scripts (jQuery, chessboard.js) load from a CDN, so browsers need internet access.
+Everything is served by your PC: no CDN, no internet needed.
+
+## The board
+
+The game page copies the look and controls of your pygame UI (`vibecode_ui.py`):
+- **Look:** same board and panel colours, highlights for the last move and the selected
+  piece, dots and rings for legal moves, a red glow under a king in check, and the
+  game-over card on the board.
+- **Panel:** player cards with captured pieces and material lead, the status pill, and a move
+  list in standard notation with the last move on a green chip.
+- **Controls:** press, drag and release, or click-click. Pressing and releasing an
+  already-selected piece deselects it, like in `main.py`. The promotion column of Q/R/B/N
+  opens on the promotion square.
+- **Keys and sounds:** **P** switches piece set (`images_classic/` ↔ `images/`), **M**
+  turns sound on and off, and the sounds are the same as in pygame.
+
+The board flips for whoever plays black, and each player can only move their own pieces.
+**Z (undo)** isn't available online. The legal moves, notation and game result all come from
+your engine through `adapter.py`. `static/game.js` only draws them and sends moves.
+
+**Sounds:** like in pygame, files in your `sounds/` folder (`Move.ogg`, `Capture.ogg`, ...)
+are used when present. Otherwise the sounds are generated with the same formulas as in
+`vibecode_ui.py`, ported to `web/sounds.py`. The browser downloads these files from your PC.
+Your `.gitignore` notes that the Lichess sounds aren't free to redistribute, so if you'd
+rather not hand them out, set `SOUND_DIR = None` in `config.py` to always use the generated
+sounds. Browsers only play sound after you've clicked on the page once.
 
 ### Windows firewall
 
@@ -90,21 +115,23 @@ cd C:\Users\chris\SKAK\web
 
 - `tests/test_adapter.py` covers the engine through the adapter: 20 moves at the start,
   changing turns, illegal moves, checkmate, stalemate, repetition, promotion, castling and
-  en passant.
+  en passant, plus standard notation, captured pieces and the check square.
 - `tests/test_app.py` covers the endpoints: register/login/logout, admin bypass on and off,
-  create/join, legal, illegal and wrong-turn moves, archiving and AI games.
+  create/join, legal, illegal and wrong-turn moves, archiving, AI games, piece images and
+  sounds.
 
 ## Files
 
 | File | What it does |
 |---|---|
-| `adapter.py` | **The only bridge to `Engine.py`.** `new_game`, `legal_moves`, `make_move`, `to_dict` (+ `status`, `winner`, `turn`, `to_fen`). |
+| `adapter.py` | **The only bridge to `Engine.py`.** `new_game`, `legal_moves`, `make_move`, `to_dict` (+ `status`, `winner`, `turn`, `to_fen`, `captured`, standard notation). |
 | `ai.py` | `choose_move(game) -> str`. Plays a random legal move for now; see the docstring for plugging in your own search. |
 | `app.py` | Flask routes (pages + JSON API) and the `python app.py [--dev]` entry point. |
 | `game_store.py` | Games in memory: seats/colours, turn checks, AI replies, archiving finished PvP games. |
 | `storage.py` | `users.json` / `games.json`, written atomically (temp file + `os.replace`). |
-| `config.py` | Settings: `DEV_ADMIN_BYPASS`, port, data folder, piece-image folder. |
-| `templates/`, `static/` | HTML, CSS and `game.js` (chessboard.js board, polls every second). |
+| `sounds.py` | Move sounds: your `sounds/` files, or the generated ones from `vibecode_ui.py`. |
+| `config.py` | Settings: `DEV_ADMIN_BYPASS`, port, data folder, piece sets, sound folder. |
+| `templates/`, `static/` | HTML, CSS and `game.js` (the pygame-style board; polls every second). |
 | `data/` | `users.json`, `games.json`, `secret_key`. These are gitignored and created on first use. |
 
 ### Data
@@ -122,15 +149,14 @@ cd C:\Users\chris\SKAK\web
 
 - Running games live in memory, so restarting the server ends them. Finished PvP games are
   already saved in `games.json`.
-- Promotion always picks a queen in the browser. The server and adapter already accept
-  `e7e8r`, `e7e8b` and `e7e8n`, so only a picker in `static/game.js` is missing.
-- The pieces come from your `images_classic/` folder (read-only). Change `PIECE_IMAGES_DIR` in
-  `config.py` to use `images/` instead.
+- The pieces come from your `images_classic/` and `images/` folders (read-only), set in
+  `PIECE_SETS` in `config.py`. Each browser remembers its own P and M choices.
 
 ### JSON API (used by `game.js`)
 
-- `GET /api/game/<code>` returns the adapter's `to_dict` plus `players`, `you`, `your_turn`,
-  `legal_moves` (only on your turn), `result` and `version`.
+- `GET /api/game/<code>` returns the adapter's `to_dict` (`board`, `turn`, `status`, `san`,
+  `history`, `captured`, `check_square`, ...) plus `players`, `you`, `your_turn`, `legal_moves`
+  (only on your turn), `result` and `version`.
 - `POST /api/game/<code>/move` with `{"move": "e2e4"}` returns the new state. Errors:
   `400` illegal move, `403` not your game, `409` not your turn / waiting for opponent /
   game over.

@@ -227,9 +227,35 @@ def test_game_page_and_pieces(make_client):
     c = make_client("alice")
     code = game_code(c.post("/play/ai", data={"color": "black"}))
     page = c.get(f"/game/{code}")
-    assert page.status_code == 200 and b"chessboard-1.0.0.min.js" in page.data
-    r = c.get("/pieces/wP.png")
-    assert r.status_code == 200 and r.mimetype == "image/png"
-    r.close()
-    assert c.get("/pieces/..%2Fmain.png").status_code == 404
-    assert c.get("/pieces/xx.png").status_code == 404
+    assert page.status_code == 200 and b"game.js" in page.data
+    for piece_set in ("classic", "modern"):
+        for piece in ("wK", "bp", "wp", "bN"):
+            r = c.get(f"/pieces/{piece_set}/{piece}.png")
+            assert r.status_code == 200 and r.mimetype == "image/png", (piece_set, piece)
+            r.close()
+    assert c.get("/pieces/classic/..%2Fmain.png").status_code == 404
+    assert c.get("/pieces/classic/xx.png").status_code == 404
+    assert c.get("/pieces/nope/wK.png").status_code == 404
+
+
+def test_sounds_use_files_like_pygame(app, tmp_path):
+    import sounds
+    folder = tmp_path / "snd"
+    folder.mkdir()
+    (folder / "Move.ogg").write_bytes(b"x" * 200)
+    (folder / "Capture.ogg").write_bytes(b"x" * 200)
+    (folder / "GenericNotify.ogg").write_bytes(b"x" * 200)
+    m = sounds.manifest(str(folder), lambda n: "/sounds/" + n)
+    assert "check" not in m                         # files in use + no Check file: no check sound
+    assert m["castle"]["builtin"] is False          # falls back to Move.ogg
+    assert m["game_end"]["builtin"] is False        # GenericNotify.ogg
+    assert sounds.find_file(str(folder), "draw")[0].endswith("GenericNotify.ogg")
+
+    m = sounds.manifest(None, lambda n: "/sounds/" + n)
+    assert set(m) == set(sounds.SOUND_FILES) and all(v["builtin"] for v in m.values())
+
+    app.config["SOUND_DIR"] = None
+    c = app.test_client()
+    r = c.get("/sounds/check")
+    assert r.status_code == 200 and r.mimetype == "audio/wav" and r.data[:4] == b"RIFF"
+    assert c.get("/sounds/nope").status_code == 404

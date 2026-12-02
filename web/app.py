@@ -11,15 +11,16 @@ import secrets
 from datetime import timedelta
 from functools import wraps
 
-from flask import (Flask, abort, flash, jsonify, redirect, render_template,
-                   request, send_from_directory, session, url_for)
+from flask import (Flask, Response, abort, flash, jsonify, redirect, render_template,
+                   request, send_file, send_from_directory, session, url_for)
 
 import config
+import sounds
 from game_store import GameError, GameStore
 from storage import GameArchive, UserError, UserStore
 
-# chessboard.js piece code -> file name in your images folder ("wP" -> "wp.png")
-PIECE_FILES = {c + p: c + (p if p != "P" else "p") + ".png" for c in "wb" for p in "KQRBNP"}
+# piece names as in your images folders: wK, bQ, ..., wp, bp
+PIECE_NAMES = {c + p for c in "wb" for p in ("K", "Q", "R", "B", "N", "p")}
 
 
 def load_secret_key(data_dir):
@@ -42,7 +43,8 @@ def create_app(overrides=None):
         DATA_DIR=config.DATA_DIR,
         DEV_ADMIN_BYPASS=config.DEV_ADMIN_BYPASS,
         ADMIN_USERNAME=config.ADMIN_USERNAME,
-        PIECE_IMAGES_DIR=config.PIECE_IMAGES_DIR,
+        PIECE_SETS=config.PIECE_SETS,
+        SOUND_DIR=config.SOUND_DIR,
         POLL_INTERVAL_MS=config.POLL_INTERVAL_MS,
         SESSION_COOKIE_SAMESITE="Lax",
         SESSION_COOKIE_HTTPONLY=True,
@@ -170,8 +172,11 @@ def create_app(overrides=None):
         game = games.require(code)
         if game.color_of(current_user()) is None and game.open_seat:
             return render_template("join.html", game=game)   # share link -> join button
-        return render_template("game.html", game=game,
-                               poll_ms=app.config["POLL_INTERVAL_MS"])
+        return render_template(
+            "game.html", game=game, poll_ms=app.config["POLL_INTERVAL_MS"],
+            piece_sets=list(app.config["PIECE_SETS"]),
+            sound_manifest=sounds.manifest(app.config["SOUND_DIR"],
+                                           lambda n: url_for("sound", name=n)))
 
     # ------------------------------------------------------------ JSON API
 
@@ -190,15 +195,27 @@ def create_app(overrides=None):
         game = games.move(code, current_user(), move)
         return jsonify(game.to_dict(current_user()))
 
-    # ------------------------------------------------------------ piece images
+    # ------------------------------------------------------------ pieces + sounds
 
-    @app.get("/pieces/<piece>.png")
-    def piece_image(piece):
-        filename = PIECE_FILES.get(piece)
-        if filename is None:
+    @app.get("/pieces/<piece_set>/<piece>.png")
+    def piece_image(piece_set, piece):
+        folder = app.config["PIECE_SETS"].get(piece_set)
+        if folder is None or piece not in PIECE_NAMES:
             abort(404)
-        response = send_from_directory(app.config["PIECE_IMAGES_DIR"], filename)
+        response = send_from_directory(folder, piece + ".png")
         response.cache_control.max_age = 86400
+        return response
+
+    @app.get("/sounds/<name>")
+    def sound(name):
+        if name not in sounds.SOUND_FILES:
+            abort(404)
+        found = sounds.find_file(app.config["SOUND_DIR"], name)
+        if found:
+            response = send_file(found[0], mimetype=found[1])
+        else:
+            response = Response(sounds.generated_wav(name), mimetype="audio/wav")
+        response.cache_control.max_age = 3600
         return response
 
     return app

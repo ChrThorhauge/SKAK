@@ -18,7 +18,14 @@ PORT = 5000
 
 # --- Files ------------------------------------------------------------------
 DATA_DIR = os.path.join(WEB_DIR, "data")          # users.json, games.json, secret_key
-PIECE_IMAGES_DIR = os.path.join(PROJECT_DIR, "images_classic")   # your piece PNGs (read-only)
+# Your piece PNGs (read-only). The first one is the default; P switches, like in pygame.
+PIECE_SETS = {
+    "classic": os.path.join(PROJECT_DIR, "images_classic"),
+    "modern": os.path.join(PROJECT_DIR, "images"),
+}
+# Your sounds/ folder (read-only). Files there replace the built-in sounds, like in
+# pygame. Set to None to always use the built-in (generated) sounds.
+SOUND_DIR = os.path.join(PROJECT_DIR, "sounds")
 
 # --- Game -------------------------------------------------------------------
 DEFAULT_RATING = 1200   # stored on every user, for Elo later

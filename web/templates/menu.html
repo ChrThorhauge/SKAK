@@ -6,13 +6,19 @@
     <h2>Player vs Player</h2>
     <p class="muted">Create a game and send the code or link to a friend.</p>
     <form method="post" action="{{ url_for('new_pvp') }}">
-      <label for="time-control">Clock (minutes + seconds per move)</label>
-      <select name="time_control" id="time-control">
-        {% for tc in time_controls %}
-          <option value="{{ tc }}" {% if tc == default_time_control %}selected{% endif %}>{{ tc }}</option>
+      <div class="tc-title">Time limit</div>
+      <div class="tc-grid">
+        {% for tc in time_controls + ["none"] %}
+          {% set minutes, increment = (tc.split("+") + ["0"])[:2] %}
+          <label class="tc">
+            <input type="radio" name="time_control" value="{{ tc }}" {% if tc == default_time_control %}checked{% endif %}>
+            <span>
+              {% if tc == "none" %}<strong>No clock</strong><small>take your time</small>
+              {% else %}<strong>{{ minutes }} min</strong><small>{% if increment != "0" %}+{{ increment }} s per move{% else %}no increment{% endif %}</small>{% endif %}
+            </span>
+          </label>
         {% endfor %}
-        <option value="none" {% if default_time_control == "none" %}selected{% endif %}>No clock</option>
-      </select>
+      </div>
       <button class="primary">Create game</button>
     </form>
     <hr>

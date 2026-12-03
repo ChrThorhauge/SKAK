@@ -123,9 +123,10 @@ cd C:\Users\chris\SKAK\web
 
 ## Clock (PvP)
 
-Whoever creates the game picks the clock in the menu: `1+0`, `3+2`, `5+0`, `10+0`
-(default), `15+10`, `30+0` or no clock. `5+3` means 5 minutes each, plus 3 seconds added
-after each of your moves. Change the list in `TIME_CONTROLS` in `config.py`.
+Whoever creates the game picks the time limit in the menu: 3 or 10 minutes, each with or
+without increment (`3+0`, `3+2`, `10+0` (default), `10+5`), or no clock. `3+2` means 3
+minutes each, plus 2 seconds added after each of your moves. Change the list in
+`TIME_CONTROLS` in `config.py`; the menu buttons follow it.
 
 - The **server** keeps the time. The browsers only count down between polls, so reloading
   the page or a slow phone can't change anyone's time.

@@ -184,7 +184,7 @@ def test_ratings_shown_with_names(app, pvp, make_client):
 
 def test_time_control_from_the_menu(make_client):
     alice, bob = make_client("alice"), make_client("bob")
-    assert b'<option value="10+0" selected>' in alice.get("/menu").data
+    assert b'value="10+0" checked' in alice.get("/menu").data
     code = game_code(alice.post("/play/pvp", data={"time_control": "3+2"}))
     assert b"Clock: 3+2" in bob.get(f"/game/{code}").data              # join page
     clock = alice.get(f"/api/game/{code}").get_json()["clock"]

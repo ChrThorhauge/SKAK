@@ -36,8 +36,9 @@ DEFAULT_RATING = 1200   # stored on every user, for Elo later
 POLL_INTERVAL_MS = 1000
 
 # PvP clocks offered in the menu, "minutes+increment" (increment = seconds added
-# after each of your moves). The clock starts with white's first move.
-TIME_CONTROLS = ["1+0", "3+2", "5+0", "10+0", "15+10", "30+0"]
+# after each of your moves). "No clock" is always offered too. The clock starts
+# with white's first move.
+TIME_CONTROLS = ["3+0", "3+2", "10+0", "10+5"]
 DEFAULT_TIME_CONTROL = "10+0"   # preselected in the menu ("none" = no clock)
 
 # Seconds the computer gets per move in Player vs AI (passed to ai.choose_move).

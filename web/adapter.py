@@ -20,8 +20,15 @@ Things the engine does not provide that are implemented here as helpers:
   * standard notation (Nf3, exd5, O-O, e8=Q, +, #): same rules as _san() in
     vibecode_ui.py, ported here because that file needs pygame
   * captured pieces per side, from the engine's move_log
+
+For the computer opponent (ai.py):
+
+    copy_game(game)       -> Game        independent copy for a search to play on
+    engine_state(game)    -> Engine.Game_state   (only ever pass a copy to a search)
+    move_to_str(move)     -> str         Engine.Move -> "e2e4" / "e7e8q"
 """
 
+import copy
 import os
 import sys
 
@@ -133,6 +140,38 @@ def winner(game):
 
 def is_over(game):
     return status(game) != STATUS_ONGOING
+
+
+def only_king_left(game, color):
+    """True if `color` has nothing but its king, so it can't checkmate (used
+    when the other side runs out of time: that is a draw, not a win)."""
+    prefix = color[0]
+    return all(p == prefix + "K" for row in game.state.board for p in row if p[0] == prefix)
+
+
+# ---------------------------------------------------------------- for the AI
+
+def copy_game(game):
+    """A fully independent copy (board, move log, castle rights, ...). The AI
+    searches on this, so nothing it does can touch the real game, and the
+    game page can keep reading the real one while the computer thinks."""
+    return copy.deepcopy(game)
+
+
+def engine_state(game):
+    """The engine's own Game_state inside a Game, for a search that wants to
+    call make_move / undo_move / get_valid_moves directly (fast). Only hand
+    it a copy_game() copy."""
+    return game.state
+
+
+def move_to_str(engine_move):
+    """Engine Move -> the string make_move() takes: "e2e4", or "e7e8q" for a
+    promotion (letter from move.promotion_choice, "Q" unless you change it)."""
+    s = engine_move.get_chess_notation()
+    if engine_move.is_pawn_promotion:
+        s += engine_move.promotion_choice.lower()
+    return s
 
 
 def to_dict(game):

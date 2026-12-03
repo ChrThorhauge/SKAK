@@ -43,7 +43,7 @@ import time
 import adapter
 
 PIECE_VALUES = {"K": 0, "Q": 900, "R": 500, "B": 330, "N": 320, "p": 100}   # centipawns
-CHECKMATE = 100_000
+CHECKMATE = 100000
 STALEMATE = 0
 
 
@@ -84,64 +84,3 @@ def find_best_move(gs, valid_moves, time_limit):
     """
     return random.choice(valid_moves)
 
-
-def search_root(gs, valid_moves, depth, deadline):
-    """Search every root move `depth` plies deep and return the best Move.
-
-    For each move m (best one from the previous depth first):
-        gs.make_move(m)
-        score = -negamax(gs, depth - 1, -beta, -alpha, deadline)
-        gs.undo_move()
-    and keep the move with the highest score.
-    """
-    raise NotImplementedError
-
-
-def negamax(gs, depth, alpha, beta, deadline):
-    """Alpha-beta search. Returns the score for the side to move
-    (positive = good for whoever is to move in `gs`).
-
-        if time.monotonic() > deadline: raise OutOfTime
-        moves = gs.get_valid_moves()
-        if gs.checkmate: return -CHECKMATE    (minus plies from the root: prefer faster mates)
-        if gs.stalemate or gs.draw_by_repetition: return STALEMATE
-        if depth == 0: return quiescence(gs, alpha, beta, deadline)   (or evaluate(gs))
-        for m in order_moves(gs, moves):
-            make, score = -negamax(gs, depth - 1, -beta, -alpha, deadline), undo
-            if score >= beta: return beta     (cutoff: the opponent won't allow this line)
-            alpha = max(alpha, score)
-        return alpha
-    """
-    raise NotImplementedError
-
-
-def quiescence(gs, alpha, beta, deadline):
-    """At depth 0, keep searching CAPTURES only, so the search never stops in
-    the middle of an exchange (e.g. QxP when the pawn is defended).
-
-        stand_pat = evaluate(gs); if stand_pat >= beta: return beta
-        alpha = max(alpha, stand_pat)
-        for each capture (m.piece_captured != "--"), best first: make, -quiescence, undo, cutoffs
-    """
-    raise NotImplementedError
-
-
-def evaluate(gs):
-    """Score of the position in centipawns, from the side to move's view.
-
-    Start with material: sum PIECE_VALUES for white minus black (board
-    squares look like "wQ" / "bp"; the piece letter is square[1]), then
-    flip the sign if it is black to move. Later: piece-square tables,
-    king safety, pawn structure, mobility...
-    """
-    raise NotImplementedError
-
-
-def order_moves(gs, moves):
-    """Return `moves` sorted best guess first. Good ordering lets alpha-beta
-    cut much more, so you reach a deeper depth in the same time.
-
-    Usual order: captures by MVV-LVA (most valuable victim, least valuable
-    attacker: PxQ before QxP), then promotions, then quiet moves.
-    """
-    return moves

@@ -34,3 +34,12 @@ SOUND_DIR = os.path.join(PROJECT_DIR, "sounds")
 # --- Game -------------------------------------------------------------------
 DEFAULT_RATING = 1200   # stored on every user, for Elo later
 POLL_INTERVAL_MS = 1000
+
+# PvP clocks offered in the menu, "minutes+increment" (increment = seconds added
+# after each of your moves). The clock starts with white's first move.
+TIME_CONTROLS = ["1+0", "3+2", "5+0", "10+0", "15+10", "30+0"]
+DEFAULT_TIME_CONTROL = "10+0"   # preselected in the menu ("none" = no clock)
+
+# Seconds the computer gets per move in Player vs AI (passed to ai.choose_move).
+# The AI has no clock: it just answers within about this long.
+AI_TIME_LIMIT = 1.5

@@ -34,6 +34,9 @@
   var statusError = null;
   var sq = 80;            // square size in px
   var flipped = false;
+  var clockAt = 0;        // performance.now() when state.clock arrived
+  var clockEls = {};      // colour -> clock element in the player card
+  var lastClockPoll = 0;
 
   // ---------------------------------------------------------------- prefs (P / M)
   function loadPref(key, fallback) {
@@ -224,11 +227,14 @@
     } else if (status === "stalemate") {
       overTitle.textContent = "Stalemate";
       overSub.textContent = "Draw";
+    } else if (status === "timeout") {
+      overTitle.textContent = "Time out";
+      overSub.textContent = view.winner ? cap(view.winner) + " wins" : "Draw";
     } else {
       overTitle.textContent = "Draw";
       overSub.textContent = "Threefold repetition";
     }
-    overSub.classList.toggle("win", status === "checkmate");
+    overSub.classList.toggle("win", !!view.winner);
   }
 
   function renderPromotion() {
@@ -265,6 +271,8 @@
     el("span", "disc " + color[0], card);
     var name = el("span", "name", card);
     name.textContent = state.players[color] || "Waiting…";
+    var rating = state.ratings && state.ratings[color];
+    if (rating) { el("span", "rating", card).textContent = "(" + rating + ")"; }
     if (state.you === color) { el("span", "you", card).textContent = "(you)"; }
 
     var taken = (state.captured[color] || []).slice().sort(function (a, b) {
@@ -283,6 +291,43 @@
       });
     }
     if (lead > 0) { el("span", "lead", right).textContent = "+" + lead; }
+    clockEls[color] = state.clock ? el("span", "clock", card) : null;
+  }
+
+  // ---------------------------------------------------------------- clock
+  // The server keeps the real time and sends what was left when it answered;
+  // here we only count down from that between polls.
+  function clockLeft(color) {
+    var c = state.clock;
+    var ms = c[color];
+    // Keeps ticking while my move is on its way: the server counts that time too.
+    if (c.running === color && state.status === "ongoing") {
+      ms -= performance.now() - clockAt;
+    }
+    return Math.max(0, ms);
+  }
+  function formatClock(ms) {
+    var s = Math.floor(ms / 1000), m = Math.floor(s / 60), rest = s % 60;
+    var text = m + ":" + (rest < 10 ? "0" : "") + rest;
+    if (ms < 10000) { text += "." + Math.floor((ms % 1000) / 100); }   // tenths under 10 s
+    return text;
+  }
+  function updateClocks() {
+    if (!state || !state.clock) { return; }
+    var ongoing = state.status === "ongoing";
+    ["white", "black"].forEach(function (color) {
+      var box = clockEls[color];
+      if (!box) { return; }
+      var ms = clockLeft(color), running = ongoing && state.clock.running === color;
+      box.textContent = formatClock(ms);
+      box.className = "clock" + (running ? (ms < 20000 ? " low" : " running") : "")
+        + (state.flagged === color ? " out" : "");
+      // Hit zero here: ask the server now instead of waiting for the next poll.
+      if (running && ms === 0 && performance.now() - lastClockPoll > 300) {
+        lastClockPoll = performance.now();
+        poll();
+      }
+    });
   }
 
   function renderPanel() {
@@ -298,7 +343,12 @@
     else if (view.status === "checkmate") { text = "Checkmate  ·  " + cap(view.winner) + " wins"; tone = "accent"; }
     else if (view.status === "stalemate") { text = "Stalemate  ·  draw"; tone = "muted"; }
     else if (view.status === "repetition") { text = "Draw  ·  repetition"; tone = "muted"; }
+    else if (view.status === "timeout") {
+      text = "Time out  ·  " + (view.winner ? cap(view.winner) + " wins" : "draw");
+      tone = view.winner ? "accent" : "muted";
+    }
     else if (!state.ready) { text = "Waiting for opponent"; tone = "muted"; }
+    else if (sending && state.mode === "ai") { text = "Computer is thinking…"; tone = "muted"; }
     else { text = cap(view.turn) + " to move"; }
     pill.className = "status-pill" + (tone ? " " + tone : "");
     pill.querySelector(".status-text").textContent = text;
@@ -332,6 +382,7 @@
     }
 
     document.getElementById("sound-label").textContent = soundOn ? "Sound on" : "Sound off";
+    updateClocks();
   }
 
   // ---------------------------------------------------------------- input (mirrors main.py)
@@ -472,7 +523,9 @@
 
   function applyState(s) {
     var first = state === null;
+    if (!first && s.status === "timeout" && state.status !== "timeout") { play("game_end"); }
     state = s;
+    clockAt = performance.now();
     view = s;
     flipped = s.you === "black";
     statusError = null;
@@ -515,4 +568,5 @@
     pill.querySelector(".status-text").textContent = e.message;
   });
   setInterval(poll, POLL_MS);
+  setInterval(updateClocks, 100);
 })();

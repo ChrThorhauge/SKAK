@@ -6,6 +6,13 @@
     <h2>Player vs Player</h2>
     <p class="muted">Create a game and send the code or link to a friend.</p>
     <form method="post" action="{{ url_for('new_pvp') }}">
+      <label for="time-control">Clock (minutes + seconds per move)</label>
+      <select name="time_control" id="time-control">
+        {% for tc in time_controls %}
+          <option value="{{ tc }}" {% if tc == default_time_control %}selected{% endif %}>{{ tc }}</option>
+        {% endfor %}
+        <option value="none" {% if default_time_control == "none" %}selected{% endif %}>No clock</option>
+      </select>
       <button class="primary">Create game</button>
     </form>
     <hr>

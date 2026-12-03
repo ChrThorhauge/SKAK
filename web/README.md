@@ -55,8 +55,9 @@ The game page copies the look and controls of your pygame UI (`vibecode_ui.py`):
 - **Look:** same board and panel colours, highlights for the last move and the selected
   piece, dots and rings for legal moves, a red glow under a king in check, and the
   game-over card on the board.
-- **Panel:** player cards with captured pieces and material lead, the status pill, and a move
-  list in standard notation with the last move on a green chip.
+- **Panel:** player cards with name, rating, captured pieces, material lead and (in PvP) the
+  clock, the status pill, and a move list in standard notation with the last move on a
+  green chip.
 - **Controls:** press, drag and release, or click-click. Pressing and releasing an
   already-selected piece deselects it, like in `main.py`. The promotion column of Q/R/B/N
   opens on the promotion square.
@@ -120,17 +121,44 @@ cd C:\Users\chris\SKAK\web
   create/join, legal, illegal and wrong-turn moves, archiving, AI games, piece images and
   sounds.
 
+## Clock (PvP)
+
+Whoever creates the game picks the clock in the menu: `1+0`, `3+2`, `5+0`, `10+0`
+(default), `15+10`, `30+0` or no clock. `5+3` means 5 minutes each, plus 3 seconds added
+after each of your moves. Change the list in `TIME_CONTROLS` in `config.py`.
+
+- The **server** keeps the time. The browsers only count down between polls, so reloading
+  the page or a slow phone can't change anyone's time.
+- The clock starts with **white's first move**, so nobody loses time waiting for a friend
+  to join.
+- Running out of time loses, unless the opponent has only a king left. Then it's a draw.
+- The page shows tenths of a second under 10 s, and the clock turns red under 20 s.
+
+## Playing the computer
+
+There's no clock against the computer. It gets about `AI_TIME_LIMIT` seconds per move
+(1.5 by default, in `config.py`) and should answer within that. While it thinks, the
+status pill says "Computer is thinking…".
+
+`ai.py` is where your own engine goes. It already contains the functions a search is
+usually built from (`find_best_move`, `search_root`, `negamax`, `quiescence`,
+`evaluate`, `order_moves`, `OutOfTime`), each with notes on what to write. They work
+directly on your `Game_state` and `Move` objects. The server hands the AI a **copy** of the
+game, so the search can make and undo moves freely, and players can still poll the real
+game meanwhile. If your AI crashes, the error appears in the game's status pill and the
+full traceback in the server window.
+
 ## Files
 
 | File | What it does |
 |---|---|
 | `adapter.py` | **The only bridge to `Engine.py`.** `new_game`, `legal_moves`, `make_move`, `to_dict` (+ `status`, `winner`, `turn`, `to_fen`, `captured`, standard notation). |
-| `ai.py` | `choose_move(game) -> str`. Plays a random legal move for now; see the docstring for plugging in your own search. |
+| `ai.py` | `choose_move(game, time_limit) -> str`. Random for now. Contains empty search functions for you to write (see "Playing the computer"). |
 | `app.py` | Flask routes (pages + JSON API) and the `python app.py [--dev]` entry point. |
-| `game_store.py` | Games in memory: seats/colours, turn checks, AI replies, archiving finished PvP games. |
+| `game_store.py` | Games in memory: seats/colours, turn checks, the `Clock`, AI replies, archiving finished PvP games. |
 | `storage.py` | `users.json` / `games.json`, written atomically (temp file + `os.replace`). |
 | `sounds.py` | Move sounds: your `sounds/` files, or the generated ones from `vibecode_ui.py`. |
-| `config.py` | Settings: `DEV_ADMIN_BYPASS`, port, data folder, piece sets, sound folder. |
+| `config.py` | Settings: `DEV_ADMIN_BYPASS`, port, data folder, piece sets, sound folder, time controls, AI think time. |
 | `templates/`, `static/` | HTML, CSS and `game.js` (the pygame-style board; polls every second). |
 | `data/` | `users.json`, `games.json`, `secret_key`. These are gitignored and created on first use. |
 
@@ -139,8 +167,9 @@ cd C:\Users\chris\SKAK\web
 - `data/users.json` stores each user's name, password hash (werkzeug, never plain text),
   `rating` (default 1200, for Elo later) and creation time.
 - `data/games.json` gets a record for each finished PvP game: `white`, `black`, `result`
-  (`1-0` / `0-1` / `1/2-1/2`), `termination`, `moves`, `started` and `ended`. Ratings aren't
-  updated yet.
+  (`1-0` / `0-1` / `1/2-1/2`), `termination` (`checkmate` / `stalemate` / `repetition` /
+  `timeout`), `time_control`, `moves`, `started` and `ended`. Ratings are shown next to
+  names but aren't updated yet.
 - `data/secret_key` signs the login cookies. It's generated on first run. Set the
   `SKAK_SECRET_KEY` environment variable to use your own key instead. Deleting the file logs
   everyone out.
@@ -155,8 +184,9 @@ cd C:\Users\chris\SKAK\web
 ### JSON API (used by `game.js`)
 
 - `GET /api/game/<code>` returns the adapter's `to_dict` (`board`, `turn`, `status`, `san`,
-  `history`, `captured`, `check_square`, ...) plus `players`, `you`, `your_turn`, `legal_moves`
-  (only on your turn), `result` and `version`.
+  `history`, `captured`, `check_square`, ...) plus `players`, `ratings`, `you`, `your_turn`,
+  `legal_moves` (only on your turn), `result`, `clock` (`white` / `black` in ms, `running`,
+  `time_control`, or `null`), `flagged` and `version`. `status` can also be `timeout`.
 - `POST /api/game/<code>/move` with `{"move": "e2e4"}` returns the new state. Errors:
   `400` illegal move, `403` not your game, `409` not your turn / waiting for opponent /
-  game over.
+  game over / time is up, `500` the computer's move failed (bug in `ai.py`).

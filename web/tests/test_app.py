@@ -170,6 +170,33 @@ def test_create_and_join_game(make_client):
     assert move(carol, code, "e2e4").status_code == 403
 
 
+def test_ratings_shown_with_names(app, pvp, make_client):
+    code, white, black = pvp
+    state = white.get(f"/api/game/{code}").get_json()
+    assert state["ratings"] == {"white": 1200, "black": 1200}
+    assert b"(1200)" in white.get("/menu").data                       # top bar
+
+    carol = make_client("carol")
+    ai_code = game_code(carol.post("/play/ai", data={"color": "black"}))
+    state = carol.get(f"/api/game/{ai_code}").get_json()
+    assert state["ratings"] == {"white": None, "black": 1200}         # the computer has none
+
+
+def test_time_control_from_the_menu(make_client):
+    alice, bob = make_client("alice"), make_client("bob")
+    assert b'<option value="10+0" selected>' in alice.get("/menu").data
+    code = game_code(alice.post("/play/pvp", data={"time_control": "3+2"}))
+    assert b"Clock: 3+2" in bob.get(f"/game/{code}").data              # join page
+    clock = alice.get(f"/api/game/{code}").get_json()["clock"]
+    assert clock["time_control"] == "3+2" and clock["white"] == 180000 and clock["running"] is None
+
+    code = game_code(alice.post("/play/pvp", data={"time_control": "none"}))
+    assert alice.get(f"/api/game/{code}").get_json()["clock"] is None
+
+    r = alice.post("/play/pvp", data={"time_control": "999+0"}, follow_redirects=True)
+    assert b"Pick a time control" in r.data
+
+
 def test_join_unknown_code(make_client):
     c = make_client("alice")
     r = c.post("/play/join", data={"code": "NOPE99"}, follow_redirects=True)

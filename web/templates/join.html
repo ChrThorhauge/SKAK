@@ -4,10 +4,12 @@
 <section class="card narrow">
   <h2>Join game {{ game.code }}</h2>
   <p>
-    {% if game.players.white %}{{ game.players.white }} plays white.{% endif %}
-    {% if game.players.black %}{{ game.players.black }} plays black.{% endif %}
+    {% for color in ("white", "black") if game.players[color] %}
+      {{ game.players[color] }} <span class="muted">({{ rating_of(game.players[color]) }})</span> plays {{ color }}.
+    {% endfor %}
     You'll play <strong>{{ game.open_seat }}</strong>.
   </p>
+  <p class="muted">Clock: {{ game.time_control or "none" }}</p>
   <form method="post" action="{{ url_for('join') }}">
     <input type="hidden" name="code" value="{{ game.code }}">
     <button class="primary">Join game</button>

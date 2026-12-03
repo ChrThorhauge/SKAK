@@ -14,7 +14,7 @@
     {% if user %}
       <div class="who">
         <a href="{{ url_for('menu') }}">Menu</a>
-        <span class="user">{{ user }}</span>
+        <span class="user">{{ user }}{% if user_rating %} <span class="rating">({{ user_rating }})</span>{% endif %}</span>
         <form method="post" action="{{ url_for('logout') }}">
           <button class="link">Log out</button>
         </form>

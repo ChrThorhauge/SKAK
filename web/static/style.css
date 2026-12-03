@@ -66,7 +66,7 @@ main { padding: 8px 16px 32px; }
 .muted { color: var(--muted); }
 
 label { display: block; margin-bottom: 12px; font-size: 13px; color: var(--muted); font-weight: 600; }
-input:not([type=radio]) {
+input:not([type=radio]), select {
   display: block;
   width: 100%;
   margin-top: 5px;
@@ -78,7 +78,9 @@ input:not([type=radio]) {
   border-radius: 8px;
   outline: none;
 }
-input:focus { border-color: var(--accent); }
+input:focus, select:focus { border-color: var(--accent); }
+#time-control { margin: 0 0 14px; }
+.who .rating { color: var(--muted); font-weight: 400; }
 
 button {
   font: inherit;
@@ -272,7 +274,23 @@ button.link:hover { color: var(--text); }
 .player-card .disc.w { background: rgb(245, 245, 240); }
 .player-card .disc.b { background: rgb(20, 20, 20); }
 .player-card .name { font-size: 19px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.player-card .rating { font-size: 15px; color: var(--muted); font-weight: 400; margin-left: -4px; white-space: nowrap; }
 .player-card .you { font-size: 13px; color: var(--muted); font-weight: 600; margin-left: -4px; }
+.player-card .clock {
+  flex: 0 0 auto;
+  min-width: 78px;
+  padding: 6px 10px;
+  border-radius: 7px;
+  background: var(--card-alt);
+  color: var(--muted);
+  font-size: 22px;
+  font-weight: 700;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.player-card .clock.running { background: var(--text); color: rgb(22, 21, 19); }
+.player-card .clock.low { background: rgb(var(--check-red)); color: var(--text); }
+.player-card .clock.out { color: rgb(var(--check-red)); }
 .player-card .taken { margin-left: auto; display: flex; align-items: center; gap: 8px; }
 .player-card .icons { display: flex; align-items: center; padding: 3px 5px; border-radius: 7px; }
 .player-card .icons.backing { background: rgb(196, 192, 182); }
@@ -344,4 +362,5 @@ button.link:hover { color: var(--text); }
   .play { flex-direction: column; align-items: center; gap: 16px; }
   .panel { flex: none; width: calc(var(--sq) * 8 + 12px); max-width: 100%; height: auto; }
   .moves-card { flex: none; height: 180px; }
+  .player-card .clock { font-size: 18px; min-width: 64px; padding: 5px 8px; }
 }

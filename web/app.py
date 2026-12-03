@@ -15,10 +15,10 @@ from urllib.parse import urlsplit
 
 from flask import (Flask, Response, abort, flash, jsonify, redirect, render_template,
                    request, send_file, send_from_directory, session, url_for)
-        
+
 import config
 import sounds
-from game_store import GameError, GameStore
+from game_store import AI_NAME, GameError, GameStore
 from storage import GameArchive, UserError, UserStore
 
 # piece names as in your images folders: wK, bQ, ..., wp, bp
@@ -67,6 +67,9 @@ def create_app(overrides=None):
         SOUND_DIR=config.SOUND_DIR,
         SHARE_HOST=config.SHARE_HOST,
         POLL_INTERVAL_MS=config.POLL_INTERVAL_MS,
+        TIME_CONTROLS=config.TIME_CONTROLS,
+        DEFAULT_TIME_CONTROL=config.DEFAULT_TIME_CONTROL,
+        AI_TIME_LIMIT=config.AI_TIME_LIMIT,
         SESSION_COOKIE_SAMESITE="Lax",
         SESSION_COOKIE_HTTPONLY=True,
         PERMANENT_SESSION_LIFETIME=timedelta(days=30),
@@ -78,7 +81,8 @@ def create_app(overrides=None):
 
     data_dir = app.config["DATA_DIR"]
     users = UserStore(os.path.join(data_dir, "users.json"), config.DEFAULT_RATING)
-    games = GameStore(GameArchive(os.path.join(data_dir, "games.json")))
+    games = GameStore(GameArchive(os.path.join(data_dir, "games.json")),
+                      ai_time_limit=app.config["AI_TIME_LIMIT"])
     app.extensions["skak_users"] = users
     app.extensions["skak_games"] = games
 
@@ -89,6 +93,18 @@ def create_app(overrides=None):
         if name and users.get(name):
             return users.get(name)["username"]
         return None
+
+    def rating_of(name, mode=None):
+        if not name or (mode == "ai" and name == AI_NAME):
+            return None                       # the computer has no rating
+        user = users.get(name)
+        return user["rating"] if user else None
+
+    def game_json(code):
+        """The game for the logged-in user, plus everyone's rating."""
+        state = games.snapshot(code, current_user())
+        state["ratings"] = {c: rating_of(n, state["mode"]) for c, n in state["players"].items()}
+        return jsonify(state)
 
     def log_in(username):
         session.clear()
@@ -129,8 +145,10 @@ def create_app(overrides=None):
 
     @app.context_processor
     def inject_globals():
-        return {"user": current_user(), "admin_bypass": app.config["DEV_ADMIN_BYPASS"],
-                "next_url": safe_next()}
+        user = current_user()
+        return {"user": user, "user_rating": rating_of(user),
+                "admin_bypass": app.config["DEV_ADMIN_BYPASS"], "next_url": safe_next(),
+                "rating_of": rating_of}
 
     @app.errorhandler(GameError)
     def handle_game_error(err):
@@ -190,12 +208,16 @@ def create_app(overrides=None):
     @app.get("/menu")
     @login_required
     def menu():
-        return render_template("menu.html")
+        return render_template("menu.html", time_controls=app.config["TIME_CONTROLS"],
+                               default_time_control=app.config["DEFAULT_TIME_CONTROL"])
 
     @app.post("/play/pvp")
     @login_required
     def new_pvp():
-        game = games.create_pvp(current_user())
+        choice = request.form.get("time_control", app.config["DEFAULT_TIME_CONTROL"])
+        if choice != "none" and choice not in app.config["TIME_CONTROLS"]:
+            raise GameError("Pick a time control from the list.")
+        game = games.create_pvp(current_user(), None if choice == "none" else choice)
         return redirect(url_for("game_page", code=game.code))
 
     @app.post("/play/join")
@@ -228,7 +250,7 @@ def create_app(overrides=None):
     @app.get("/api/game/<code>")
     @login_required
     def api_state(code):
-        return jsonify(games.require(code).to_dict(current_user()))
+        return game_json(code)
 
     @app.post("/api/game/<code>/move")
     @login_required
@@ -237,8 +259,8 @@ def create_app(overrides=None):
         move = data.get("move")
         if not isinstance(move, str) or not move:
             return jsonify(error="Send JSON like {\"move\": \"e2e4\"}."), 400
-        game = games.move(code, current_user(), move)
-        return jsonify(game.to_dict(current_user()))
+        games.move(code, current_user(), move)
+        return game_json(code)
 
     # ------------------------------------------------------------ pieces + sounds
 

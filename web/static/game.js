@@ -11,6 +11,8 @@
   var root = document.getElementById("game");
   var STATE_URL = root.dataset.stateUrl;
   var MOVE_URL = root.dataset.moveUrl;
+  var CHAT_URL = root.dataset.chatUrl;
+  var BUBBLE_MS = 6000;   // how long a chat message stays on the player card
   var PIECE_URL = root.dataset.pieceUrl;
   var MENU_URL = root.dataset.menuUrl;
   var POLL_MS = parseInt(root.dataset.pollMs, 10) || 1000;
@@ -38,6 +40,8 @@
   var clockAt = 0;        // performance.now() when state.clock arrived
   var clockEls = {};      // colour -> clock element in the player card
   var lastClockPoll = 0;
+  var chatAt = 0;         // performance.now() when state.chat arrived
+  var bubbleEls = {};     // colour -> speech bubble on the player card
 
   // ---------------------------------------------------------------- prefs (P / M)
   function loadPref(key, fallback) {
@@ -293,7 +297,60 @@
     }
     if (lead > 0) { el("span", "lead", right).textContent = "+" + lead; }
     clockEls[color] = state.clock ? el("span", "clock", card) : null;
+    // speech bubble: hangs below the top card, above the bottom one
+    bubbleEls[color] = el("div", "bubble " + (card.id === "card-top" ? "below" : "above"), card);
   }
+
+  // ---------------------------------------------------------------- chat
+  // The newest message from each player shows as a bubble for BUBBLE_MS.
+  // Always textContent, never innerHTML: a message can't inject HTML/scripts.
+  function updateBubbles() {
+    if (!state) { return; }
+    var since = performance.now() - chatAt;
+    ["white", "black"].forEach(function (color) {
+      var box = bubbleEls[color];
+      if (!box) { return; }
+      var mine = (state.chat || []).filter(function (m) { return m.color === color; });
+      var last = mine[mine.length - 1];
+      var show = !!last && last.age_ms + since < BUBBLE_MS;
+      if (show && box.textContent !== last.text) { box.textContent = last.text; }
+      box.classList.toggle("show", show);
+    });
+  }
+
+  function renderChatBar() {
+    document.getElementById("chat-bar").classList.toggle("hidden", !state.chat_open);
+  }
+
+  function sendChat(text) {
+    text = (text || "").trim();
+    if (!text) { return; }
+    api(CHAT_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text: text })
+    }).then(function (s) {
+      chatInput.value = "";
+      if (!sending && !holding && !drag && !promo) { applyState(s); }
+    }).catch(function (err) {
+      var msg = err.message;
+      statusError = msg;
+      render();
+      setTimeout(function () { if (statusError === msg) { statusError = null; render(); } }, 3000);
+    });
+  }
+
+  var chatInput = document.getElementById("chat-input");
+  document.getElementById("chat-bar").addEventListener("submit", function (e) {
+    e.preventDefault();
+    sendChat(chatInput.value);
+  });
+  chatInput.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") { chatInput.blur(); }
+  });
+  Array.prototype.forEach.call(document.querySelectorAll("#chat-bar .quick"), function (b) {
+    b.addEventListener("click", function () { sendChat(b.dataset.text); });
+  });
 
   // ---------------------------------------------------------------- clock
   // The server keeps the real time and sends what was left when it answered;
@@ -384,6 +441,8 @@
 
     document.getElementById("sound-label").textContent = soundOn ? "Sound on" : "Sound off";
     renderWatchers();
+    renderChatBar();
+    updateBubbles();
     updateClocks();
   }
 
@@ -549,7 +608,7 @@
     var first = state === null;
     if (!first && s.status === "timeout" && state.status !== "timeout") { play("game_end"); }
     state = s;
-    clockAt = performance.now();
+    clockAt = chatAt = performance.now();
     view = s;
     flipped = (s.you === "black") !== flipToggle;    // black plays from the bottom
     statusError = null;
@@ -563,7 +622,15 @@
     api(STATE_URL).then(function (s) {
       if (sending || holding || drag || promo) { return; }
       if (!state || s.version !== state.version) { applyState(s); }
-      else { state.spectators = s.spectators; renderWatchers(); }   // who's watching changes without a move
+      else {                    // these change without a move: who's watching, chat window
+        state.spectators = s.spectators;
+        state.chat = s.chat;
+        state.chat_open = s.chat_open;
+        chatAt = performance.now();
+        renderWatchers();
+        renderChatBar();
+        updateBubbles();
+      }
     }).catch(function () { /* network blip: next tick */ });
   }
 
@@ -593,5 +660,5 @@
     pill.querySelector(".status-text").textContent = e.message;
   });
   setInterval(poll, POLL_MS);
-  setInterval(updateClocks, 100);
+  setInterval(function () { updateClocks(); updateBubbles(); }, 100);
 })();

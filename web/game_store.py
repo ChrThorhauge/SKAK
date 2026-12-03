@@ -22,6 +22,14 @@ RESULTS = {"white": "1-0", "black": "0-1", None: "1/2-1/2"}
 # looking at a game (no extra traffic needed).
 WATCHING_SECONDS = 5     # a spectator counts as watching if they polled this recently
 LIVE_SECONDS = 60        # a game is listed in the menu while a player polled this recently
+
+# Chat: short messages between the two players, shown as a bubble on the
+# player card. Only kept in memory, never saved.
+CHAT_MAX_LENGTH = 200
+CHAT_MIN_INTERVAL = 1.0  # seconds between two messages from the same player
+CHAT_SHOW_SECONDS = 10   # messages are sent to the browsers for this long
+CHAT_AFTER_GAME = 30     # seconds after the game ends that you can still say "gg"
+CHAT_KEEP = 20           # messages kept per game
 TIME_CONTROL_RE = re.compile(r"^(\d{1,3})\+(\d{1,3})$")
 
 
@@ -98,6 +106,8 @@ class GameSession:
         self.version = 0                      # bumped on every change; clients poll it
         self.archived = False
         self.seen = {}                        # lowercase name -> (name, last poll time)
+        self.chat = []                        # {"id", "color", "name", "text", "time"}
+        self.ended_at = None                  # time the game ended (for the "gg" window)
         self.lock = threading.Lock()          # hold it while reading or changing the game
 
     def color_of(self, username):
@@ -133,6 +143,18 @@ class GameSession:
         """Names of people (not the players) who have this game open right now."""
         return sorted(name for name, t in list(self.seen.values())
                       if self.color_of(name) is None and now - t <= WATCHING_SECONDS)
+
+    def chat_open(self, color, now):
+        """Can `color` send a message now? Only in PvP games with both players
+        seated, and until CHAT_AFTER_GAME seconds after the end."""
+        if color is None or self.mode != "pvp" or not self.ready:
+            return False
+        return self.ended_at is None or now - self.ended_at <= CHAT_AFTER_GAME
+
+    def recent_chat(self, now):
+        return [{"id": m["id"], "color": m["color"], "name": m["name"], "text": m["text"],
+                 "age_ms": round((now - m["time"]) * 1000)}
+                for m in self.chat if now - m["time"] <= CHAT_SHOW_SECONDS]
 
     @property
     def time_control(self):
@@ -176,6 +198,8 @@ class GameSession:
             "viewer": viewer,
             "spectating": you is None,
             "spectators": self.spectators(now),
+            "chat": self.recent_chat(now),
+            "chat_open": self.chat_open(you, now),
             "clock": self.clock.to_dict(now) if self.clock else None,
             "version": self.version,
         })
@@ -290,8 +314,40 @@ class GameStore:
                     session.clock.stop(now)
             session.version += 1
             self._maybe_ai_move(session)
+            self._mark_ended(session, now)
             self._maybe_archive(session)
         return session
+
+    # ------------------------------------------------------------ chat
+
+    def send_chat(self, code, username, text):
+        session = self.require(code)
+        text = " ".join(str(text).split())               # no newlines / runs of spaces
+        with session.lock:
+            now = self._now()
+            color = session.color_of(username)
+            if color is None:
+                raise GameError("Only the players can chat.", 403)
+            self._check_time(session, now)
+            if not session.chat_open(color, now):
+                raise GameError("Chat is only open while you're playing someone.", 409)
+            if not text:
+                raise GameError("Type a message first.", 400)
+            if len(text) > CHAT_MAX_LENGTH:
+                raise GameError(f"Keep it under {CHAT_MAX_LENGTH} characters.", 400)
+            last = next((m for m in reversed(session.chat) if m["color"] == color), None)
+            if last and now - last["time"] < CHAT_MIN_INTERVAL:
+                raise GameError("Slow down a little.", 429)
+            msg_id = session.chat[-1]["id"] + 1 if session.chat else 1
+            session.chat.append({"id": msg_id, "color": color, "name": session.players[color],
+                                 "text": text, "time": now})
+            del session.chat[:-CHAT_KEEP]
+            session.version += 1                         # polls pick it up like a move
+        return session
+
+    def _mark_ended(self, session, now):
+        if session.ended_at is None and session.is_over():
+            session.ended_at = now
 
     def _check_time(self, session, now):
         """Ends the game if the side to move has run out of time. Checked
@@ -303,6 +359,7 @@ class GameStore:
             session.clock.stop(now)
             session.flagged = color
             session.version += 1
+            self._mark_ended(session, now)
             self._maybe_archive(session)
 
     def _maybe_ai_move(self, session):

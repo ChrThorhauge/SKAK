@@ -7,6 +7,7 @@
      data-poll-ms="{{ poll_ms }}"
      data-state-url="{{ url_for('api_state', code=game.code) }}"
      data-move-url="{{ url_for('api_move', code=game.code) }}"
+     data-chat-url="{{ url_for('api_chat', code=game.code) }}"
      data-piece-url="{{ url_for('piece_image', piece_set='SET', piece='PIECE') }}"
      data-piece-sets="{{ piece_sets|tojson|forceescape }}"
      data-sounds="{{ sound_manifest|tojson|forceescape }}"
@@ -39,6 +40,13 @@
     </div>
 
     <div class="player-card" id="card-bottom"></div>
+
+    <form class="chat-bar hidden" id="chat-bar" autocomplete="off">
+      <input id="chat-input" maxlength="200" placeholder="Say something… (Enter)">
+      <button type="button" class="quick" data-text="Good luck!">Good luck</button>
+      <button type="button" class="quick" data-text="Nice move!">Nice move</button>
+      <button type="button" class="quick" data-text="gg">gg</button>
+    </form>
 
     <div class="hints">
       <button type="button" class="hint" id="hint-pieces"><span class="key">P</span><span>Pieces</span></button>

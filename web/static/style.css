@@ -303,6 +303,33 @@ a.btn.primary { background: var(--accent); border-color: var(--accent); color: r
   gap: 10px;
 }
 .player-card.active { border-color: var(--accent); }
+.player-card { position: relative; }
+
+/* chat bubble on the player card */
+.bubble {
+  position: absolute; left: 40px; z-index: 6;
+  max-width: min(340px, calc(100% - 60px));
+  padding: 7px 12px; border-radius: 12px;
+  background: var(--text); color: rgb(22, 21, 19);
+  font-size: 14px; font-weight: 600; line-height: 1.35;
+  overflow-wrap: anywhere;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .35);
+  opacity: 0; transform: translateY(4px); transition: opacity .2s, transform .2s;
+  pointer-events: none;
+}
+.bubble.show { opacity: 1; transform: none; }
+.bubble.below { top: calc(100% + 8px); }
+.bubble.above { bottom: calc(100% + 8px); }
+.bubble::after {                                  /* the little tail pointing at the player */
+  content: ""; position: absolute; left: 14px;
+  border: 7px solid transparent;
+}
+.bubble.below::after { bottom: 100%; border-bottom-color: var(--text); }
+.bubble.above::after { top: 100%; border-top-color: var(--text); }
+
+.chat-bar { flex: 0 0 auto; display: flex; gap: 6px; align-items: center; }
+.chat-bar input { flex: 1; min-width: 0; margin: 0; padding: 7px 10px; font-size: 14px; }
+.chat-bar .quick { padding: 7px 10px; font-size: 13px; white-space: nowrap; }
 .player-card .disc {
   width: 22px; height: 22px; border-radius: 50%;
   border: 1px solid var(--muted);

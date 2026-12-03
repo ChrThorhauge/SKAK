@@ -189,3 +189,58 @@ def test_finished_games_leave_the_list():
     for i, m in enumerate(["f2f3", "e7e5", "g2g4", "d8h4"]):
         store.move(s.code, white if i % 2 == 0 else black, m)
     assert store.live_games() == []
+
+
+# ------------------------------------------------------------------ chat
+
+def test_chat_between_players():
+    t = FakeTime()
+    store = GameStore(now=t)
+    s, white, black = started(store, None)
+    store.send_chat(s.code, white, "  good   luck!\n ")
+    state = store.snapshot(s.code, black)
+    assert [(m["color"], m["text"]) for m in state["chat"]] == [("white", "good luck!")]
+    assert state["chat_open"] is True
+    assert store.snapshot(s.code, "carol")["chat"][0]["text"] == "good luck!"   # spectators see it
+    assert store.snapshot(s.code, "carol")["chat_open"] is False
+    t.t += 11                                       # old messages stop being sent
+    assert store.snapshot(s.code, black)["chat"] == []
+
+
+def test_chat_rules():
+    t = FakeTime()
+    store = GameStore(now=t)
+    s = store.create_pvp("alice")
+    with pytest.raises(GameError, match="only open"):
+        store.send_chat(s.code, "alice", "anyone?")     # nobody to talk to yet
+    store.join(s.code, "bob")
+    with pytest.raises(GameError) as err:
+        store.send_chat(s.code, "carol", "hi")          # spectator
+    assert err.value.http_status == 403
+    for bad in ("", "   ", "x" * 201):
+        with pytest.raises(GameError):
+            store.send_chat(s.code, "alice", bad)
+    store.send_chat(s.code, "alice", "hi")
+    with pytest.raises(GameError) as err:
+        store.send_chat(s.code, "alice", "hi again")    # too fast
+    assert err.value.http_status == 429
+    store.send_chat(s.code, "bob", "hey")               # the other player isn't slowed down
+    t.t += 1.1
+    store.send_chat(s.code, "alice", "hi again")
+    ai_game = store.create_ai("alice", "white")
+    with pytest.raises(GameError):
+        store.send_chat(ai_game.code, "alice", "hello computer")
+
+
+def test_chat_stays_open_briefly_after_the_game():
+    t = FakeTime()
+    store = GameStore(now=t)
+    s, white, black = started(store, None)
+    for i, m in enumerate(["f2f3", "e7e5", "g2g4", "d8h4"]):
+        store.move(s.code, white if i % 2 == 0 else black, m)
+    t.t += 5
+    store.send_chat(s.code, white, "gg")
+    t.t += 26
+    assert store.snapshot(s.code, white)["chat_open"] is False
+    with pytest.raises(GameError):
+        store.send_chat(s.code, black, "gg")

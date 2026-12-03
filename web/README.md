@@ -153,6 +153,19 @@ Who is watching is worked out from the page's normal once-a-second polls: anyone
 in the last 5 s counts. A game leaves the list when it ends, or after both players have
 had it closed for 60 s.
 
+## Chat
+
+In a PvP game, the two players can send short messages. Type in the box under your
+player card and press Enter, or use the quick buttons (Good luck / Nice move / gg). The
+message pops up as a speech bubble on your player card for 6 seconds.
+- The chat opens once both players are seated, and closes 30 s after the game ends (time
+  for a "gg").
+- Spectators see the bubbles but can't write.
+- Messages are at most 200 characters, and you can send one per second.
+- Nothing is saved: messages only live in the server's memory, like the game itself.
+- Messages are always shown as plain text, so nobody can slip HTML or scripts into someone
+  else's page.
+
 ## Playing the computer
 
 There's no clock against the computer. It gets about `AI_TIME_LIMIT` seconds per move
@@ -206,6 +219,8 @@ full traceback in the server window.
   `history`, `captured`, `check_square`, ...) plus `players`, `ratings`, `you`, `your_turn`,
   `legal_moves` (only on your turn), `result`, `spectating`, `spectators`, `clock` (`white` / `black` in ms, `running`,
   `time_control`, or `null`), `flagged` and `version`. `status` can also be `timeout`.
+- `POST /api/game/<code>/chat` with `{"text": "gg"}` sends a message (players only; `429` when
+  too fast). The state has `chat` (messages from the last 10 s, with `age_ms`) and `chat_open`.
 - `POST /api/game/<code>/move` with `{"move": "e2e4"}` returns the new state. Errors:
   `400` illegal move, `403` not your game, `409` not your turn / waiting for opponent /
   game over / time is up, `500` the computer's move failed (bug in `ai.py`).

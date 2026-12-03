@@ -288,6 +288,16 @@ def create_app(overrides=None):
         games.move(code, current_user(), move)
         return game_json(code)
 
+    @app.post("/api/game/<code>/chat")
+    @login_required
+    def api_chat(code):
+        data = request.get_json(silent=True) or {}
+        text = data.get("text")
+        if not isinstance(text, str):
+            return jsonify(error="Send JSON like {\"text\": \"good luck\"}."), 400
+        games.send_chat(code, current_user(), text)
+        return game_json(code)
+
     # ------------------------------------------------------------ pieces + sounds
 
     @app.get("/pieces/<piece_set>/<piece>.png")

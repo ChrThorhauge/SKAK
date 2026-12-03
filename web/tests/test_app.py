@@ -371,3 +371,15 @@ def test_menu_lists_live_games(pvp, make_client):
     open_code = game_code(dave.post("/play/pvp"))
     assert f"/game/{open_code}" in carol.get("/menu/live").data.decode()
     assert "Join" in carol.get("/menu").data.decode()
+
+
+def test_chat_api(pvp, make_client):
+    code, white, black = pvp
+    r = white.post(f"/api/game/{code}/chat", json={"text": "<b>hi</b>"})
+    assert r.status_code == 200
+    assert r.get_json()["chat"][0]["text"] == "<b>hi</b>"          # stored as plain text
+    assert black.get(f"/api/game/{code}").get_json()["chat"][0]["color"] == "white"
+    assert white.post(f"/api/game/{code}/chat", json={}).status_code == 400
+    carol = make_client("carol")
+    assert carol.post(f"/api/game/{code}/chat", json={"text": "hi"}).status_code == 403
+    assert b'id="chat-bar"' in white.get(f"/game/{code}").data

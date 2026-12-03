@@ -336,3 +336,38 @@ def test_sounds_use_files_like_pygame(app, tmp_path):
     r = c.get("/sounds/check")
     assert r.status_code == 200 and r.mimetype == "audio/wav" and r.data[:4] == b"RIFF"
     assert c.get("/sounds/nope").status_code == 404
+
+
+# ------------------------------------------------------------------ spectating
+
+def test_spectator_watches_full_game(pvp, make_client):
+    code, white, black = pvp
+    carol = make_client("carol")
+    page = carol.get(f"/game/{code}")
+    assert page.status_code == 200 and b'id="board"' in page.data      # no join page: game is full
+    state = carol.get(f"/api/game/{code}").get_json()
+    assert state["spectating"] is True and state["you"] is None and state["legal_moves"] == []
+    assert move(carol, code, "e2e4").status_code == 403
+    assert white.get(f"/api/game/{code}").get_json()["spectators"] == ["carol"]
+
+
+def test_just_watch_a_game_waiting_for_an_opponent(make_client):
+    alice, carol = make_client("alice"), make_client("carol")
+    code = game_code(alice.post("/play/pvp"))
+    assert b"Just watch" in carol.get(f"/game/{code}").data
+    assert b'id="board"' in carol.get(f"/game/{code}?watch=1").data
+    state = carol.get(f"/api/game/{code}").get_json()
+    assert state["spectating"] and state["players"].get("white") != "carol"
+    assert b"Join game" in carol.get(f"/game/{code}").data               # seat is still free
+
+
+def test_menu_lists_live_games(pvp, make_client):
+    code, white, black = pvp
+    carol = make_client("carol")
+    html = carol.get("/menu/live").data.decode()
+    assert code in html and "Watch" in html and "(1200)" in html
+    assert "Resume" in white.get("/menu/live").data.decode()
+    dave = make_client("dave")
+    open_code = game_code(dave.post("/play/pvp"))
+    assert f"/game/{open_code}" in carol.get("/menu/live").data.decode()
+    assert "Join" in carol.get("/menu").data.decode()

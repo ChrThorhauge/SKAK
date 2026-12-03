@@ -205,11 +205,36 @@ def create_app(overrides=None):
 
     # ------------------------------------------------------------ menu / lobby
 
+    def live_games():
+        """Rows for the menu's "Live games" list."""
+        me = current_user()
+        rows = []
+        for g in games.live_games():
+            if g.color_of(me):
+                action, url = "Resume", url_for("game_page", code=g.code)
+            elif g.open_seat:
+                action, url = "Join", url_for("game_page", code=g.code)
+            else:
+                action, url = "Watch", url_for("game_page", code=g.code)
+            rows.append({
+                "code": g.code, "action": action, "url": url, "mode": g.mode,
+                "players": {c: (n, rating_of(n, g.mode)) for c, n in g.players.items()},
+                "time_control": g.time_control, "moves": len(g.game.moves),
+            })
+        return rows
+
     @app.get("/menu")
     @login_required
     def menu():
         return render_template("menu.html", time_controls=app.config["TIME_CONTROLS"],
-                               default_time_control=app.config["DEFAULT_TIME_CONTROL"])
+                               default_time_control=app.config["DEFAULT_TIME_CONTROL"],
+                               live=live_games())
+
+    @app.get("/menu/live")
+    @login_required
+    def menu_live():
+        """Just the "Live games" list; the menu page reloads it every few seconds."""
+        return render_template("_live_games.html", live=live_games())
 
     @app.post("/play/pvp")
     @login_required
@@ -236,8 +261,9 @@ def create_app(overrides=None):
     @login_required
     def game_page(code):
         game = games.require(code)
-        if game.color_of(current_user()) is None and game.open_seat:
-            return render_template("join.html", game=game)   # share link -> join button
+        watch = request.args.get("watch") == "1"
+        if game.color_of(current_user()) is None and game.open_seat and not watch:
+            return render_template("join.html", game=game)   # share link -> join or watch
         return render_template(
             "game.html", game=game, poll_ms=app.config["POLL_INTERVAL_MS"],
             share_url=share_url(game.code),

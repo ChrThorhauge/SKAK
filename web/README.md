@@ -135,6 +135,24 @@ minutes each, plus 2 seconds added after each of your moves. Change the list in
 - Running out of time loses, unless the opponent has only a king left. Then it's a draw.
 - The page shows tenths of a second under 10 s, and the clock turns red under 20 s.
 
+## Spectating
+
+The menu's **Live games** list shows every game that's still going and that a player
+still has open. It reloads every 3 seconds.
+- **Watch:** opens the game read-only. Spectators can't move, and the API refuses their
+  moves with a 403.
+- **Join:** a game that's still waiting for its second player.
+- **Resume:** one of your own games.
+
+A shared link to a game that's already full opens it for watching. On the join page,
+**Just watch** lets you look at a game without taking the free seat. Spectators see the
+board from white's side and can press **F** to flip it. Players see who's watching
+("Watching: carol").
+
+Who is watching is worked out from the page's normal once-a-second polls: anyone who polled
+in the last 5 s counts. A game leaves the list when it ends, or after both players have
+had it closed for 60 s.
+
 ## Playing the computer
 
 There's no clock against the computer. It gets about `AI_TIME_LIMIT` seconds per move
@@ -186,7 +204,7 @@ full traceback in the server window.
 
 - `GET /api/game/<code>` returns the adapter's `to_dict` (`board`, `turn`, `status`, `san`,
   `history`, `captured`, `check_square`, ...) plus `players`, `ratings`, `you`, `your_turn`,
-  `legal_moves` (only on your turn), `result`, `clock` (`white` / `black` in ms, `running`,
+  `legal_moves` (only on your turn), `result`, `spectating`, `spectators`, `clock` (`white` / `black` in ms, `running`,
   `time_control`, or `null`), `flagged` and `version`. `status` can also be `timeout`.
 - `POST /api/game/<code>/move` with `{"move": "e2e4"}` returns the new state. Errors:
   `400` illegal move, `403` not your game, `409` not your turn / waiting for opponent /

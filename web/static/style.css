@@ -137,6 +137,29 @@ button.link:hover { color: var(--text); }
 .color-pick label { display: flex; gap: 8px; align-items: center; color: var(--text); margin: 0; font-size: 15px; }
 .color-pick input { accent-color: var(--accent); }
 
+.live { grid-column: 1 / -1; }
+.live h2 { margin-bottom: 12px; }
+.live-list { list-style: none; margin: 0; padding: 0; }
+.live-list li {
+  display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+  padding: 10px 0; border-top: 1px solid var(--border);
+}
+.live-list li:first-child { border-top: none; }
+.lg-players { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-weight: 600; }
+.lg-player { display: inline-flex; align-items: center; gap: 7px; }
+.lg-player .disc { width: 14px; height: 14px; border-radius: 50%; border: 1px solid var(--muted); }
+.lg-player .disc.w { background: rgb(245, 245, 240); }
+.lg-player .disc.b { background: rgb(20, 20, 20); }
+.lg-meta { font-size: 13px; }
+.live-list .btn { margin-left: auto; }
+a.btn {
+  display: inline-block; padding: 7px 16px; border-radius: 8px; text-decoration: none;
+  font-weight: 600; font-size: 14px;
+  border: 1px solid var(--border); background: var(--card-bg); color: var(--text);
+}
+a.btn:hover { border-color: var(--frame-line); background: rgb(60, 56, 51); }
+a.btn.primary { background: var(--accent); border-color: var(--accent); color: rgb(22, 21, 19); }
+
 /* ================================================================ game page */
 .game-page main { padding-top: 0; }
 .play {
@@ -360,6 +383,9 @@ button.link:hover { color: var(--text); }
 .hint { display: flex; align-items: center; gap: 8px; padding: 0; border: none; background: none;
         color: var(--muted); font-weight: 400; font-size: 14px; }
 .hint:hover { background: none; color: var(--text); }
+.watchers { margin-left: auto; align-self: center; color: var(--muted); font-size: 13px;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.watchers.spectating { color: var(--accent); font-weight: 600; }
 .key {
   width: 24px; height: 24px;
   display: inline-flex; align-items: center; justify-content: center;

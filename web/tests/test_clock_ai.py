@@ -163,3 +163,29 @@ def test_broken_ai_gives_a_clear_error(monkeypatch):
         store.move(s.code, "alice", "e2e4")
     assert err.value.http_status == 500
     assert "NotImplementedError" in err.value.message
+
+
+# ------------------------------------------------------------------ spectators / live list
+
+def test_spectators_fade_and_abandoned_games_leave_the_list():
+    t = FakeTime()
+    store = GameStore(now=t)
+    s, white, black = started(store, None)
+    store.snapshot(s.code, "carol")
+    assert store.snapshot(s.code, white)["spectators"] == ["carol"]
+    t.t += 6                                         # carol closed the tab
+    store.snapshot(s.code, black)
+    assert store.snapshot(s.code, white)["spectators"] == []
+    assert store.live_games() == [s]
+    t.t += 61                                        # both players gone too
+    assert store.live_games() == []
+    store.snapshot(s.code, white)                    # white is back
+    assert store.live_games() == [s]
+
+
+def test_finished_games_leave_the_list():
+    store = GameStore()
+    s, white, black = started(store, None)
+    for i, m in enumerate(["f2f3", "e7e5", "g2g4", "d8h4"]):
+        store.move(s.code, white if i % 2 == 0 else black, m)
+    assert store.live_games() == []

@@ -34,6 +34,7 @@
   var statusError = null;
   var sq = 80;            // square size in px
   var flipped = false;
+  var flipToggle = false; // F pressed: show the board from the other side
   var clockAt = 0;        // performance.now() when state.clock arrived
   var clockEls = {};      // colour -> clock element in the player card
   var lastClockPoll = 0;
@@ -356,9 +357,9 @@
 
     // move list (standard notation, last move on a green chip)
     var waiting = state.mode === "pvp" && !state.ready;
-    document.getElementById("share").classList.toggle("hidden", !waiting);
+    document.getElementById("share").classList.toggle("hidden", !(waiting && state.you));
     var list = document.getElementById("moves");
-    list.classList.toggle("hidden", waiting);
+    list.classList.toggle("hidden", waiting && !!state.you);
     var key = state.san.join(" ");
     if (list.dataset.key !== key) {
       var follow = list.scrollTop + list.clientHeight >= list.scrollHeight - 30;
@@ -382,7 +383,22 @@
     }
 
     document.getElementById("sound-label").textContent = soundOn ? "Sound on" : "Sound off";
+    renderWatchers();
     updateClocks();
+  }
+
+  // Spectators: "Spectating" label; players: who is watching their game.
+  function renderWatchers() {
+    var box = document.getElementById("watchers");
+    var others = (state.spectators || []).filter(function (n) { return n !== state.viewer; });
+    if (state.spectating) {
+      box.textContent = "Spectating" + (others.length ? "  ·  " + others.length + " other"
+        + (others.length > 1 ? "s" : "") + " watching" : "");
+    } else {
+      box.textContent = others.length ? "Watching: " + others.join(", ") : "";
+    }
+    box.title = others.join(", ");
+    box.className = "watchers" + (state.spectating ? " spectating" : "");
   }
 
   // ---------------------------------------------------------------- input (mirrors main.py)
@@ -453,7 +469,14 @@
     if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) { return; }
     if (e.key === "p" || e.key === "P") { switchPieces(); }
     else if (e.key === "m" || e.key === "M") { toggleSound(); }
+    else if (e.key === "f" || e.key === "F") { flipBoard(); }
   });
+  function flipBoard() {
+    if (!state) { return; }
+    flipToggle = !flipToggle;
+    flipped = (state.you === "black") !== flipToggle;
+    render();
+  }
   function switchPieces() {
     pieceSet = PIECE_SETS[(PIECE_SETS.indexOf(pieceSet) + 1) % PIECE_SETS.length];
     savePref("pieces", pieceSet);
@@ -466,6 +489,7 @@
   }
   document.getElementById("hint-pieces").addEventListener("click", switchPieces);
   document.getElementById("hint-sound").addEventListener("click", toggleSound);
+  document.getElementById("hint-flip").addEventListener("click", flipBoard);
 
   // ---------------------------------------------------------------- moves + server state
   function withLocalMove(s, uci) {
@@ -527,7 +551,7 @@
     state = s;
     clockAt = performance.now();
     view = s;
-    flipped = s.you === "black";
+    flipped = (s.you === "black") !== flipToggle;    // black plays from the bottom
     statusError = null;
     if (first) { heard = s.history.length; } else { playNewMoves(s.history); }
     if (selected && colorOf(pieceAt(s.board, selected)) !== s.you) { selected = null; }
@@ -539,6 +563,7 @@
     api(STATE_URL).then(function (s) {
       if (sending || holding || drag || promo) { return; }
       if (!state || s.version !== state.version) { applyState(s); }
+      else { state.spectators = s.spectators; renderWatchers(); }   // who's watching changes without a move
     }).catch(function () { /* network blip: next tick */ });
   }
 

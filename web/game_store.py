@@ -17,6 +17,11 @@ AI_NAME = "Computer"
 STATUS_TIMEOUT = "timeout"
 
 RESULTS = {"white": "1-0", "black": "0-1", None: "1/2-1/2"}
+
+# Every open game page polls about once a second, which is how we know who is
+# looking at a game (no extra traffic needed).
+WATCHING_SECONDS = 5     # a spectator counts as watching if they polled this recently
+LIVE_SECONDS = 60        # a game is listed in the menu while a player polled this recently
 TIME_CONTROL_RE = re.compile(r"^(\d{1,3})\+(\d{1,3})$")
 
 
@@ -92,6 +97,7 @@ class GameSession:
         self.created = now_iso()
         self.version = 0                      # bumped on every change; clients poll it
         self.archived = False
+        self.seen = {}                        # lowercase name -> (name, last poll time)
         self.lock = threading.Lock()          # hold it while reading or changing the game
 
     def color_of(self, username):
@@ -114,6 +120,19 @@ class GameSession:
             if self.players[color] is None:
                 return color
         return None
+
+    def note_viewer(self, username, now):
+        if username:
+            self.seen[username.lower()] = (username, now)
+
+    def seen_recently(self, username, now, seconds):
+        entry = self.seen.get((username or "").lower())
+        return entry is not None and now - entry[1] <= seconds
+
+    def spectators(self, now):
+        """Names of people (not the players) who have this game open right now."""
+        return sorted(name for name, t in list(self.seen.values())
+                      if self.color_of(name) is None and now - t <= WATCHING_SECONDS)
 
     @property
     def time_control(self):
@@ -154,6 +173,9 @@ class GameSession:
             "legal_moves": adapter.legal_moves(self.game) if your_turn else [],
             "result": self.result(),
             "flagged": self.flagged,
+            "viewer": viewer,
+            "spectating": you is None,
+            "spectators": self.spectators(now),
             "clock": self.clock.to_dict(now) if self.clock else None,
             "version": self.version,
         })
@@ -189,8 +211,18 @@ class GameStore:
         session = self.require(code)
         with session.lock:
             now = self._now()
+            session.note_viewer(viewer, now)
             self._check_time(session, now)
             return session.to_dict(viewer, now)
+
+    def live_games(self):
+        """Games that aren't over and that a player still has open, newest first:
+        the menu's "Live games" list (join the open ones, watch the rest)."""
+        now = self._now()
+        live = [s for s in list(self._games.values())
+                if not s.is_over()
+                and any(s.seen_recently(p, now, LIVE_SECONDS) for p in s.players.values())]
+        return sorted(live, key=lambda s: s.created, reverse=True)
 
     # ------------------------------------------------------------ creation
 
@@ -199,6 +231,7 @@ class GameStore:
         with self._lock:
             session = GameSession(self._new_code(), "pvp", time_control=time_control,
                                   **{color: creator})
+            session.note_viewer(creator, self._now())
             self._games[session.code] = session
         return session
 
@@ -209,6 +242,7 @@ class GameStore:
         with self._lock:
             session = GameSession(self._new_code(), "ai", ai_color=ai_color,
                                   **{player_color: player, ai_color: AI_NAME})
+            session.note_viewer(player, self._now())
             self._games[session.code] = session
         with session.lock:
             self._maybe_ai_move(session)                # AI opens if it is white

@@ -13,7 +13,7 @@
           <label class="tc">
             <input type="radio" name="time_control" value="{{ tc }}" {% if tc == default_time_control %}checked{% endif %}>
             <span>
-              {% if tc == "none" %}<strong>No clock</strong><small>take your time</small>
+              {% if tc == "none" %}<strong>No clock</strong>
               {% else %}<strong>{{ minutes }} min</strong><small>{% if increment != "0" %}+{{ increment }} s per move{% else %}no increment{% endif %}</small>{% endif %}
             </span>
           </label>

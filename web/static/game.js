@@ -277,7 +277,17 @@
     var name = el("span", "name", card);
     name.textContent = state.players[color] || "Waiting…";
     var rating = state.ratings && state.ratings[color];
-    if (rating) { el("span", "rating", card).textContent = "(" + rating + ")"; }
+    if (rating) {
+      var r = el("span", "rating", card);
+      r.textContent = "(" + rating;
+      var change = state.rating_change && state.rating_change[color];   // set once a PvP game ends
+      if (change) {
+        var diff = change[1] - change[0];
+        el("span", "elo " + (diff > 0 ? "up" : diff < 0 ? "down" : "same"), r).textContent =
+          " " + (diff > 0 ? "+" : diff < 0 ? "−" : "±") + Math.abs(diff);
+      }
+      r.appendChild(document.createTextNode(")"));
+    }
     if (state.you === color) { el("span", "you", card).textContent = "(you)"; }
 
     var taken = (state.captured[color] || []).slice().sort(function (a, b) {
@@ -393,6 +403,10 @@
     var bottom = flipped ? "black" : "white", top = other(bottom);
     renderPlayerCard(document.getElementById("card-top"), top, mat[top] - mat[bottom]);
     renderPlayerCard(document.getElementById("card-bottom"), bottom, mat[bottom] - mat[top]);
+    var myRating = document.getElementById("my-rating");                // top bar, after Elo
+    if (myRating && state.you && state.ratings && state.ratings[state.you]) {
+      myRating.textContent = "(" + state.ratings[state.you] + ")";
+    }
 
     // status pill
     var pill = document.getElementById("status");

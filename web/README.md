@@ -153,6 +153,21 @@ Who is watching is worked out from the page's normal once-a-second polls: anyone
 in the last 5 s counts. A game leaves the list when it ends, or after both players have
 had it closed for 60 s.
 
+## Ratings (Elo)
+
+Every account starts at 1200 (`DEFAULT_RATING` in `config.py`). When a PvP game ends, by
+checkmate, stalemate, repetition or time, both ratings are updated once with your
+`update_elo` from `ELO.py` (K = 32):
+
+```
+white_score = 1 (White won) / 0.5 (draw) / 0 (Black won)
+white, black = update_elo(white_rating, black_rating, white_score)
+```
+
+The new ratings are saved to `users.json` straight away, and the change is stored with the game in
+`games.json`. On the game page the player cards then show it, e.g. `(1216 +16)`. Games against
+the computer aren't rated, and neither are games abandoned before they end.
+
 ## Chat
 
 In a PvP game, the two players can send short messages. Type in the box under your
@@ -188,7 +203,8 @@ full traceback in the server window.
 | `ai.py` | `choose_move(game, time_limit) -> str`. Random for now. Contains empty search functions for you to write (see "Playing the computer"). |
 | `app.py` | Flask routes (pages + JSON API) and the `python app.py [--dev]` entry point. |
 | `game_store.py` | Games in memory: seats/colours, turn checks, the `Clock`, AI replies, archiving finished PvP games. |
-| `storage.py` | `users.json` / `games.json`, written atomically (temp file + `os.replace`). |
+| `storage.py` | `users.json` / `games.json`, written atomically (temp file + `os.replace`); applies `ELO.update_elo` after a game. |
+| `ELO.py` | Your Elo formula (`expected`, `update_elo`). |
 | `sounds.py` | Move sounds: your `sounds/` files, or the generated ones from `vibecode_ui.py`. |
 | `config.py` | Settings: `DEV_ADMIN_BYPASS`, port, data folder, piece sets, sound folder, time controls, AI think time. |
 | `templates/`, `static/` | HTML, CSS and `game.js` (the pygame-style board; polls every second). |
@@ -197,11 +213,11 @@ full traceback in the server window.
 ### Data
 
 - `data/users.json` stores each user's name, password hash (werkzeug, never plain text),
-  `rating` (default 1200, for Elo later) and creation time.
+  `rating` (starts at 1200, updated after every finished PvP game) and creation time.
 - `data/games.json` gets a record for each finished PvP game: `white`, `black`, `result`
   (`1-0` / `0-1` / `1/2-1/2`), `termination` (`checkmate` / `stalemate` / `repetition` /
-  `timeout`), `time_control`, `moves`, `started` and `ended`. Ratings are shown next to
-  names but aren't updated yet.
+  `timeout`), `time_control`, `ratings` (`{"white": [before, after], "black": [...]}`),
+  `moves`, `started` and `ended`.
 - `data/secret_key` signs the login cookies. It's generated on first run. Set the
   `SKAK_SECRET_KEY` environment variable to use your own key instead. Deleting the file logs
   everyone out.
@@ -218,7 +234,7 @@ full traceback in the server window.
 - `GET /api/game/<code>` returns the adapter's `to_dict` (`board`, `turn`, `status`, `san`,
   `history`, `captured`, `check_square`, ...) plus `players`, `ratings`, `you`, `your_turn`,
   `legal_moves` (only on your turn), `result`, `spectating`, `spectators`, `clock` (`white` / `black` in ms, `running`,
-  `time_control`, or `null`), `flagged` and `version`. `status` can also be `timeout`.
+  `time_control`, or `null`), `flagged`, `rating_change` (set once a PvP game ends) and `version`. `status` can also be `timeout`.
 - `POST /api/game/<code>/chat` with `{"text": "gg"}` sends a message (players only; `429` when
   too fast). The state has `chat` (messages from the last 10 s, with `age_ms`) and `chat_open`.
 - `POST /api/game/<code>/move` with `{"move": "e2e4"}` returns the new state. Errors:

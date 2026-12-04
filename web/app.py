@@ -82,7 +82,8 @@ def create_app(overrides=None):
     data_dir = app.config["DATA_DIR"]
     users = UserStore(os.path.join(data_dir, "users.json"), config.DEFAULT_RATING)
     games = GameStore(GameArchive(os.path.join(data_dir, "games.json")),
-                      ai_time_limit=app.config["AI_TIME_LIMIT"])
+                      ai_time_limit=app.config["AI_TIME_LIMIT"],
+                      ratings=users)              # finished PvP games update Elo
     app.extensions["skak_users"] = users
     app.extensions["skak_games"] = games
 

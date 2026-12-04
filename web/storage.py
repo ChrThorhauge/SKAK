@@ -9,6 +9,8 @@ from datetime import datetime, timezone
 
 from werkzeug.security import check_password_hash, generate_password_hash
 
+import ELO
+
 USERNAME_RE = re.compile(r"^[A-Za-z0-9_-]{3,20}$")
 MIN_PASSWORD_LENGTH = 4
 
@@ -107,9 +109,24 @@ class UserStore:
                 atomic_write_json(self.path, users)
             return users[username.lower()]
 
+    def record_game(self, white, black, white_score):
+        """Updates both players' ratings after a finished game, using ELO.update_elo.
+        white_score: 1 = White won, 0.5 = draw, 0 = Black won.
+        Returns {"white": [before, after], "black": [before, after]},
+        or None if either player has no account."""
+        with self._lock:                  # read, change and write in one go
+            users = self._load()
+            w, b = users.get((white or "").lower()), users.get((black or "").lower())
+            if w is None or b is None or w is b:
+                return None
+            before = (w["rating"], b["rating"])
+            w["rating"], b["rating"] = ELO.update_elo(before[0], before[1], white_score)
+            atomic_write_json(self.path, users)
+            return {"white": [before[0], w["rating"]], "black": [before[1], b["rating"]]}
+
 
 class GameArchive:
-    """games.json: list of finished PvP games (for Elo later)."""
+    """games.json: list of finished PvP games, with the rating change each one caused."""
 
     def __init__(self, path):
         self.path = path

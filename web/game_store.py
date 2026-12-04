@@ -17,6 +17,7 @@ AI_NAME = "Computer"
 STATUS_TIMEOUT = "timeout"
 
 RESULTS = {"white": "1-0", "black": "0-1", None: "1/2-1/2"}
+SCORES = {"white": 1, "black": 0, None: 0.5}     # White's score, for Elo
 
 # Every open game page polls about once a second, which is how we know who is
 # looking at a game (no extra traffic needed).
@@ -105,6 +106,7 @@ class GameSession:
         self.created = now_iso()
         self.version = 0                      # bumped on every change; clients poll it
         self.archived = False
+        self.rating_change = None             # {"white": [before, after], "black": [...]}
         self.seen = {}                        # lowercase name -> (name, last poll time)
         self.chat = []                        # {"id", "color", "name", "text", "time"}
         self.ended_at = None                  # time the game ended (for the "gg" window)
@@ -201,14 +203,16 @@ class GameSession:
             "chat": self.recent_chat(now),
             "chat_open": self.chat_open(you, now),
             "clock": self.clock.to_dict(now) if self.clock else None,
+            "rating_change": self.rating_change,
             "version": self.version,
         })
         return state
 
 
 class GameStore:
-    def __init__(self, archive=None, ai_time_limit=1.5, now=time.monotonic):
+    def __init__(self, archive=None, ai_time_limit=1.5, now=time.monotonic, ratings=None):
         self.archive = archive            # storage.GameArchive or None
+        self.ratings = ratings            # storage.UserStore (record_game) or None
         self.ai_time_limit = ai_time_limit
         self._now = now                   # swapped for a fake clock in the tests
         self._games = {}
@@ -379,6 +383,12 @@ class GameStore:
         if session.mode != "pvp" or session.archived or not session.is_over():
             return
         session.archived = True
+        if self.ratings is not None:
+            try:
+                session.rating_change = self.ratings.record_game(
+                    session.players["white"], session.players["black"], SCORES[session.winner()])
+            except Exception:             # a broken rating update must not break the game
+                traceback.print_exc()
         if self.archive is not None:
             self.archive.append({
                 "code": session.code,
@@ -387,6 +397,7 @@ class GameStore:
                 "result": session.result(),
                 "termination": session.status(),
                 "time_control": session.time_control,
+                "ratings": session.rating_change,
                 "moves": adapter.to_dict(session.game)["moves"],
                 "started": session.created,
                 "ended": now_iso(),

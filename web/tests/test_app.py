@@ -258,6 +258,15 @@ def test_checkmate_ends_game_and_is_archived(app, pvp):
     assert rec["moves"] == ["f2f3", "e7e5", "g2g4", "d8h4"]
     assert {rec["white"], rec["black"]} == {"alice", "bob"}
 
+    # Elo: 1200 vs 1200, Black won, K=32 -> +-16
+    assert rec["ratings"] == {"white": [1200, 1184], "black": [1200, 1216]}
+    assert state["rating_change"] == rec["ratings"]
+    state = black.get(f"/api/game/{code}").get_json()
+    assert state["ratings"] == {"white": 1184, "black": 1216}
+    users = app.extensions["skak_users"]
+    assert users.get(rec["white"])["rating"] == 1184
+    assert users.get(rec["black"])["rating"] == 1216
+
 
 # ------------------------------------------------------------------ vs AI
 

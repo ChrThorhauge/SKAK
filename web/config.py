@@ -32,7 +32,7 @@ PIECE_SETS = {
 SOUND_DIR = os.path.join(PROJECT_DIR, "sounds")
 
 # --- Game -------------------------------------------------------------------
-DEFAULT_RATING = 1200   # stored on every user, for Elo later
+DEFAULT_RATING = 1200   # every new user starts here; ELO.py updates it after PvP games
 POLL_INTERVAL_MS = 1000
 
 # PvP clocks offered in the menu, "minutes+increment" (increment = seconds added

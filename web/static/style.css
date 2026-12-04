@@ -339,6 +339,9 @@ a.btn.primary { background: var(--accent); border-color: var(--accent); color: r
 .player-card .disc.b { background: rgb(20, 20, 20); }
 .player-card .name { font-size: 19px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .player-card .rating { font-size: 15px; color: var(--muted); font-weight: 400; margin-left: -4px; white-space: nowrap; }
+.player-card .elo { font-weight: 700; }
+.player-card .elo.up { color: var(--accent); }
+.player-card .elo.down { color: var(--danger); }
 .player-card .you { font-size: 13px; color: var(--muted); font-weight: 600; margin-left: -4px; }
 .player-card .clock {
   flex: 0 0 auto;

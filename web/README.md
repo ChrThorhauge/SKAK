@@ -207,6 +207,20 @@ game, so the search can make and undo moves freely, and players can still poll t
 game meanwhile. If your AI crashes, the error appears in the game's status pill and the
 full traceback in the server window.
 
+### Computer versions
+
+The vs-computer form has an **Opponent** dropdown. Its entries come from `AI_VERSIONS` in
+`config.py`, which maps a shown name to a module in `web/` with `choose_move(game, time_limit)`:
+
+```python
+AI_VERSIONS = {"Latest": "ai", "Random": "ai_random"}
+DEFAULT_AI_VERSION = "Latest"
+```
+
+To keep an old version playable, copy `ai.py` to e.g. `ai_v1.py` and add `"v1": "ai_v1"`.
+The version is shown on the computer's player strip ("Computer (v1)") and in the Live games
+list, and a rematch keeps the same version. Restart the server after adding one.
+
 ## AI vs AI (`arena.py`)
 
 Plays two AIs against each other in the terminal, without the server:

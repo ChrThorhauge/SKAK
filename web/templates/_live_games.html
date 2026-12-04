@@ -15,7 +15,7 @@
           {% endfor %}
         </span>
         <span class="lg-meta muted">
-          {% if g.mode == "ai" %}vs computer{% else %}{{ g.time_control or "no clock" }}{% endif %}
+          {% if g.mode == "ai" %}vs computer ({{ g.ai_version }}){% else %}{{ g.time_control or "no clock" }}{% endif %}
           · move {{ g.moves // 2 + 1 }}
         </span>
         <a class="btn{% if g.action == 'Join' %} primary{% endif %}" href="{{ g.url }}">{{ g.action }}</a>

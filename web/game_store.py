@@ -7,8 +7,9 @@ import threading
 import time
 import traceback
 
+import importlib
+
 import adapter
-import ai
 from storage import now_iso
 
 CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"   # no 0/O/1/I confusion
@@ -104,11 +105,14 @@ class Clock:
 
 
 class GameSession:
-    def __init__(self, code, mode, white=None, black=None, ai_color=None, time_control=None):
+    def __init__(self, code, mode, white=None, black=None, ai_color=None, time_control=None,
+                 ai_version=None, ai_module=None):
         self.code = code
         self.mode = mode                      # "pvp" or "ai"
         self.players = {"white": white, "black": black}
         self.ai_color = ai_color
+        self.ai_version = ai_version          # shown name, e.g. "Random" (vs AI only)
+        self.ai_module = ai_module            # module it plays with, e.g. "ai_random"
         self.game = adapter.new_game()
         self.clock = Clock(time_control) if time_control else None
         self.flagged = None                   # colour that ran out of time
@@ -215,6 +219,8 @@ class GameSession:
             "chat_open": self.chat_open(you, now),
             "clock": self.clock.to_dict(now) if self.clock else None,
             "rating_change": self.rating_change,
+            "ai_color": self.ai_color,
+            "ai_version": self.ai_version,
             "rematch": {"offered": sorted(self.rematch_offers), "code": self.rematch_code},
             "version": self.version,
         })
@@ -222,9 +228,12 @@ class GameSession:
 
 
 class GameStore:
-    def __init__(self, archive=None, ai_time_limit=1.5, now=time.monotonic, ratings=None):
+    def __init__(self, archive=None, ai_time_limit=1.5, now=time.monotonic, ratings=None,
+                 ai_versions=None, default_ai_version=None):
         self.archive = archive            # storage.GameArchive or None
         self.ratings = ratings            # storage.UserStore (record_game) or None
+        self.ai_versions = dict(ai_versions or {"Latest": "ai"})     # name -> module
+        self.default_ai_version = default_ai_version or next(iter(self.ai_versions))
         self.ai_time_limit = ai_time_limit
         self._now = now                   # swapped for a fake clock in the tests
         self._games = {}
@@ -275,11 +284,15 @@ class GameStore:
             self._games[session.code] = session
         return session
 
-    def create_ai(self, player, player_color):
+    def create_ai(self, player, player_color, version=None):
         player_color = pick_color(player_color)
+        version = version or self.default_ai_version
+        if version not in self.ai_versions:
+            raise GameError("Pick a computer from the list.")
         ai_color = other(player_color)
         with self._lock:
             session = GameSession(self._new_code(), "ai", ai_color=ai_color,
+                                  ai_version=version, ai_module=self.ai_versions[version],
                                   **{player_color: player, ai_color: AI_NAME})
             session.note_viewer(player, self._now())
             self._games[session.code] = session
@@ -324,7 +337,7 @@ class GameStore:
     def _start_rematch(self, old):
         if old.mode == "ai":
             player_color = other(old.ai_color)
-            return self.create_ai(old.players[player_color], old.ai_color)
+            return self.create_ai(old.players[player_color], old.ai_color, old.ai_version)
         with self._lock:
             new = GameSession(self._new_code(), "pvp", time_control=old.time_control,
                               white=old.players["black"], black=old.players["white"])
@@ -415,6 +428,7 @@ class GameStore:
                 and adapter.turn(session.game) == session.ai_color):
             try:
                 # The search gets a copy, so it can't break the real game.
+                ai = importlib.import_module(session.ai_module)   # e.g. ai.py, ai_random.py
                 choice = ai.choose_move(adapter.copy_game(session.game), self.ai_time_limit)
                 adapter.make_move(session.game, choice)     # checked like a player's move
             except Exception as e:                          # bug in ai.py: show it, don't crash

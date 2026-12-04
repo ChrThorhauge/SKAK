@@ -70,6 +70,8 @@ def create_app(overrides=None):
         TIME_CONTROLS=config.TIME_CONTROLS,
         DEFAULT_TIME_CONTROL=config.DEFAULT_TIME_CONTROL,
         AI_TIME_LIMIT=config.AI_TIME_LIMIT,
+        AI_VERSIONS=config.AI_VERSIONS,
+        DEFAULT_AI_VERSION=config.DEFAULT_AI_VERSION,
         SESSION_COOKIE_SAMESITE="Lax",
         SESSION_COOKIE_HTTPONLY=True,
         PERMANENT_SESSION_LIFETIME=timedelta(days=30),
@@ -83,6 +85,8 @@ def create_app(overrides=None):
     users = UserStore(os.path.join(data_dir, "users.json"), config.DEFAULT_RATING)
     games = GameStore(GameArchive(os.path.join(data_dir, "games.json")),
                       ai_time_limit=app.config["AI_TIME_LIMIT"],
+                      ai_versions=app.config["AI_VERSIONS"],
+                      default_ai_version=app.config["DEFAULT_AI_VERSION"],
                       ratings=users)              # finished PvP games update Elo
     app.extensions["skak_users"] = users
     app.extensions["skak_games"] = games
@@ -221,6 +225,7 @@ def create_app(overrides=None):
                 "code": g.code, "action": action, "url": url, "mode": g.mode,
                 "players": {c: (n, rating_of(n, g.mode)) for c, n in g.players.items()},
                 "time_control": g.time_control, "moves": len(g.game.moves),
+                "ai_version": g.ai_version,
             })
         return rows
 
@@ -229,6 +234,8 @@ def create_app(overrides=None):
     def menu():
         return render_template("menu.html", time_controls=app.config["TIME_CONTROLS"],
                                default_time_control=app.config["DEFAULT_TIME_CONTROL"],
+                               ai_versions=list(app.config["AI_VERSIONS"]),
+                               default_ai_version=app.config["DEFAULT_AI_VERSION"],
                                live=live_games())
 
     @app.get("/menu/live")
@@ -256,7 +263,8 @@ def create_app(overrides=None):
     @app.post("/play/ai")
     @login_required
     def new_ai():
-        game = games.create_ai(current_user(), request.form.get("color"))
+        game = games.create_ai(current_user(), request.form.get("color"),
+                               request.form.get("ai_version"))
         return redirect(url_for("game_page", code=game.code))
 
     @app.get("/game/<code>")

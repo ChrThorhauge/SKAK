@@ -331,6 +331,9 @@
       }
       r.appendChild(document.createTextNode(")"));
     }
+    if (state.ai_color === color && state.ai_version) {           // which computer version
+      el("span", "rating", card).textContent = "(" + state.ai_version + ")";
+    }
     if (state.you === color) { el("span", "you", card).textContent = "(you)"; }
 
     var taken = (state.captured[color] || []).slice().sort(function (a, b) {

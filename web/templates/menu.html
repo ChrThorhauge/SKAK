@@ -36,8 +36,15 @@
 
   <section class="card">
     <h2>Player vs AI</h2>
-    <p class="muted">The computer plays random legal moves for now.</p>
+    <p class="muted">Pick which version of the computer to play.</p>
     <form method="post" action="{{ url_for('new_ai') }}">
+      <div class="tc-title">Opponent</div>
+      <select name="ai_version">
+        {% for version in ai_versions %}
+          <option value="{{ version }}" {% if version == default_ai_version %}selected{% endif %}>{{ version }}</option>
+        {% endfor %}
+      </select>
+      <div class="tc-title">Play as</div>
       <div class="color-pick">
         <label><input type="radio" name="color" value="white" checked> White</label>
         <label><input type="radio" name="color" value="black"> Black</label>

@@ -156,7 +156,8 @@ had it closed for 60 s.
 
 ## Colours and rematch
 
-When you create a game you pick **White**, **Black** or **Random** (vs the computer too).
+When you create a PvP game you pick **White**, **Black** or **Random**. Against the computer
+you pick White or Black.
 The friend who joins gets the other colour.
 
 When a game ends, the players get a **Rematch** button on the game-over card. In PvP it

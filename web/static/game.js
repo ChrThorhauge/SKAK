@@ -12,6 +12,8 @@
   var STATE_URL = root.dataset.stateUrl;
   var MOVE_URL = root.dataset.moveUrl;
   var CHAT_URL = root.dataset.chatUrl;
+  var REMATCH_URL = root.dataset.rematchUrl;
+  var GAME_URL = root.dataset.gameUrl;     // "/game/CODE"
   var BUBBLE_MS = 6000;   // how long a chat message stays on the player card
   var PIECE_URL = root.dataset.pieceUrl;
   var MENU_URL = root.dataset.menuUrl;
@@ -153,6 +155,11 @@
   var overCard = el("div", "over-card", overEl);
   var overTitle = el("div", "over-title", overCard);
   var overSub = el("div", "over-sub", overCard);
+  var overNote = el("div", "over-note hidden", overCard);
+  var overRematch = el("button", "over-btn hidden", overCard);
+  overRematch.type = "button";
+  overRematch.addEventListener("pointerdown", function (e) { e.stopPropagation(); });
+  overRematch.addEventListener("click", askRematch);
   var overHint = el("a", "over-hint", overCard);
   overHint.href = MENU_URL;
   overHint.textContent = "Back to menu";
@@ -240,6 +247,42 @@
       overSub.textContent = "Threefold repetition";
     }
     overSub.classList.toggle("win", !!view.winner);
+    renderRematch();
+  }
+
+  // ---------------------------------------------------------------- rematch
+  // Players get a button on the game-over card. PvP: both have to press it,
+  // then the server starts a new game with the colours swapped and every page
+  // on this game (players and spectators) moves over to it.
+  function renderRematch() {
+    var r = state.rematch || { offered: [] };
+    var show = view.status !== "ongoing" && !!state.you && !r.code;
+    overRematch.classList.toggle("hidden", !show);
+    overNote.classList.add("hidden");
+    if (!show) { return; }
+    var mine = r.offered.indexOf(state.you) !== -1;
+    var theirs = r.offered.indexOf(other(state.you)) !== -1;
+    overRematch.disabled = mine;
+    if (state.mode === "ai") {
+      overRematch.textContent = "Play again as " + other(state.you);
+    } else if (mine) {
+      overRematch.textContent = "Rematch offered…";
+    } else if (theirs) {
+      overRematch.textContent = "Accept rematch";
+      overNote.textContent = state.players[other(state.you)] + " wants a rematch";
+      overNote.classList.remove("hidden");
+    } else {
+      overRematch.textContent = "Rematch";
+    }
+  }
+
+  function askRematch() {
+    overRematch.disabled = true;
+    api(REMATCH_URL, { method: "POST" }).then(applyState).catch(function (err) {
+      overRematch.disabled = false;
+      statusError = err.message;
+      render();
+    });
   }
 
   function renderPromotion() {
@@ -619,6 +662,10 @@
   }
 
   function applyState(s) {
+    if (s.rematch && s.rematch.code) {               // both said yes: go to the new game
+      window.location.href = GAME_URL.replace("CODE", s.rematch.code);
+      return;
+    }
     var first = state === null;
     if (!first && s.status === "timeout" && state.status !== "timeout") { play("game_end"); }
     state = s;
@@ -654,7 +701,8 @@
     var header = document.querySelector(".topbar").offsetHeight;
     var wide = vw > 900;
     var maxW = wide ? vw - 452 - 28 - 32 - 12 : vw - 32 - 12;
-    var maxH = wide ? vh - header - 32 - 12 : maxW;
+    var strips = 2 * (50 + 8);                       // player strips above and below (--strip)
+    var maxH = wide ? vh - header - 32 - 12 - strips : maxW;
     sq = Math.max(32, Math.min(80, Math.floor(Math.min(maxW, maxH) / 8)));
     document.documentElement.style.setProperty("--sq", sq + "px");
     dragImg.style.width = dragImg.style.height = sq + "px";

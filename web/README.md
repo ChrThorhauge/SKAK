@@ -55,9 +55,10 @@ The game page copies the look and controls of your pygame UI (`vibecode_ui.py`):
 - **Look:** same board and panel colours, highlights for the last move and the selected
   piece, dots and rings for legal moves, a red glow under a king in check, and the
   game-over card on the board.
-- **Panel:** player cards with name, rating, captured pieces, material lead and (in PvP) the
-  clock, the status pill, and a move list in standard notation with the last move on a
-  green chip.
+- **Player strips:** above the board (your opponent) and below it (you): name, rating,
+  captured pieces, material lead and, in PvP, the clock.
+- **Panel:** the status pill, a move list in standard notation with the last move on a
+  green chip, the chat and the key hints.
 - **Controls:** press, drag and release, or click-click. Pressing and releasing an
   already-selected piece deselects it, like in `main.py`. The promotion column of Q/R/B/N
   opens on the promotion square.
@@ -153,6 +154,17 @@ Who is watching is worked out from the page's normal once-a-second polls: anyone
 in the last 5 s counts. A game leaves the list when it ends, or after both players have
 had it closed for 60 s.
 
+## Colours and rematch
+
+When you create a game you pick **White**, **Black** or **Random** (vs the computer too).
+The friend who joins gets the other colour.
+
+When a game ends, the players get a **Rematch** button on the game-over card. In PvP it
+starts once both have pressed it ("alice wants a rematch" → **Accept rematch**). The
+new game has the same clock and the **colours swapped**. Both players, and anyone watching,
+move over to it automatically. Against the computer, **Play again** starts a new game at
+once with you on the other colour.
+
 ## Ratings (Elo)
 
 Every account starts at 1200 (`DEFAULT_RATING` in `config.py`). When a PvP game ends, by
@@ -237,6 +249,9 @@ full traceback in the server window.
   `time_control`, or `null`), `flagged`, `rating_change` (set once a PvP game ends) and `version`. `status` can also be `timeout`.
 - `POST /api/game/<code>/chat` with `{"text": "gg"}` sends a message (players only; `429` when
   too fast). The state has `chat` (messages from the last 10 s, with `age_ms`) and `chat_open`.
+- `POST /api/game/<code>/rematch` asks for a rematch (players only, after the game). The
+  state has `rematch`: `{"offered": ["white"], "code": null}`, and `code` is the new game
+  once both agreed.
 - `POST /api/game/<code>/move` with `{"move": "e2e4"}` returns the new state. Errors:
   `400` illegal move, `403` not your game, `409` not your turn / waiting for opponent /
   game over / time is up, `500` the computer's move failed (bug in `ai.py`).

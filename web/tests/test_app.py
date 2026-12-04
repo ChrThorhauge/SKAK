@@ -267,6 +267,22 @@ def test_checkmate_ends_game_and_is_archived(app, pvp):
     assert users.get(rec["white"])["rating"] == 1184
     assert users.get(rec["black"])["rating"] == 1216
 
+    # rematch: both press the button, colours swap
+    assert white.post(f"/api/game/{code}/rematch").get_json()["rematch"]["offered"] == ["white"]
+    state = black.post(f"/api/game/{code}/rematch").get_json()
+    new_code = state["rematch"]["code"]
+    new = white.get(f"/api/game/{new_code}").get_json()
+    assert new["players"] == {"white": rec["black"], "black": rec["white"]}
+    assert new["you"] == "black" and new["status"] == "ongoing"
+
+
+def test_create_pvp_with_a_colour(make_client):
+    alice = make_client("alice")
+    code = game_code(alice.post("/play/pvp", data={"time_control": "none", "color": "black"}))
+    assert alice.get(f"/api/game/{code}").get_json()["you"] == "black"
+    r = alice.post("/play/pvp", data={"time_control": "none", "color": "green"}, follow_redirects=True)
+    assert b"Pick white, black or random" in r.data
+
 
 # ------------------------------------------------------------------ vs AI
 

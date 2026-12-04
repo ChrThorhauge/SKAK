@@ -2,7 +2,7 @@
 {% block title %}SKAK · {{ game.code }}{% endblock %}
 {% block body_class %}game-page{% endblock %}
 {% block content %}
-{# Layout and look copied from vibecode_ui.py: board on the left, dark panel on the right #}
+{# Board on the left with a player strip above (opponent) and below (you), dark panel on the right #}
 <div class="play" id="game"
      data-poll-ms="{{ poll_ms }}"
      data-state-url="{{ url_for('api_state', code=game.code) }}"
@@ -11,17 +11,19 @@
      data-piece-url="{{ url_for('piece_image', piece_set='SET', piece='PIECE') }}"
      data-piece-sets="{{ piece_sets|tojson|forceescape }}"
      data-sounds="{{ sound_manifest|tojson|forceescape }}"
+     data-rematch-url="{{ url_for('api_rematch', code=game.code) }}"
+     data-game-url="{{ url_for('game_page', code='CODE') }}"
      data-menu-url="{{ url_for('menu') }}">
 
   <div class="board-area" id="board-area">
+    <div class="player-card" id="card-top"></div>
     <div class="board-frame">
       <div class="board" id="board"></div>
     </div>
+    <div class="player-card" id="card-bottom"></div>
   </div>
 
   <aside class="panel" id="panel">
-    <div class="player-card" id="card-top"></div>
-
     <div class="status-pill" id="status">
       <span class="status-dot"></span><span class="status-text">Loading…</span>
       <span class="move-no"></span>
@@ -38,8 +40,6 @@
         <input id="share-link" class="share-link" readonly value="{{ share_url }}">
       </div>
     </div>
-
-    <div class="player-card" id="card-bottom"></div>
 
     <form class="chat-bar hidden" id="chat-bar" autocomplete="off">
       <input id="chat-input" maxlength="200" placeholder="Say something… (Enter)">

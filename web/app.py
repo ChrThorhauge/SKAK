@@ -243,7 +243,8 @@ def create_app(overrides=None):
         choice = request.form.get("time_control", app.config["DEFAULT_TIME_CONTROL"])
         if choice != "none" and choice not in app.config["TIME_CONTROLS"]:
             raise GameError("Pick a time control from the list.")
-        game = games.create_pvp(current_user(), None if choice == "none" else choice)
+        game = games.create_pvp(current_user(), None if choice == "none" else choice,
+                                request.form.get("color", "random"))
         return redirect(url_for("game_page", code=game.code))
 
     @app.post("/play/join")
@@ -297,6 +298,12 @@ def create_app(overrides=None):
         if not isinstance(text, str):
             return jsonify(error="Send JSON like {\"text\": \"good luck\"}."), 400
         games.send_chat(code, current_user(), text)
+        return game_json(code)
+
+    @app.post("/api/game/<code>/rematch")
+    @login_required
+    def api_rematch(code):
+        games.rematch(code, current_user())
         return game_json(code)
 
     # ------------------------------------------------------------ pieces + sounds

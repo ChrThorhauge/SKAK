@@ -38,6 +38,15 @@ def other(color):
     return "black" if color == "white" else "white"
 
 
+def pick_color(choice):
+    """"white" / "black" as asked, a coin flip for "random"."""
+    if choice in (None, "", "random"):
+        return random.choice(("white", "black"))
+    if choice not in ("white", "black"):
+        raise GameError("Pick white, black or random.")
+    return choice
+
+
 class GameError(Exception):
     def __init__(self, message, http_status=400):
         super().__init__(message)
@@ -107,6 +116,8 @@ class GameSession:
         self.version = 0                      # bumped on every change; clients poll it
         self.archived = False
         self.rating_change = None             # {"white": [before, after], "black": [...]}
+        self.rematch_offers = set()           # colours that pressed "Rematch"
+        self.rematch_code = None              # the new game, once both agreed
         self.seen = {}                        # lowercase name -> (name, last poll time)
         self.chat = []                        # {"id", "color", "name", "text", "time"}
         self.ended_at = None                  # time the game ended (for the "gg" window)
@@ -204,6 +215,7 @@ class GameSession:
             "chat_open": self.chat_open(you, now),
             "clock": self.clock.to_dict(now) if self.clock else None,
             "rating_change": self.rating_change,
+            "rematch": {"offered": sorted(self.rematch_offers), "code": self.rematch_code},
             "version": self.version,
         })
         return state
@@ -254,8 +266,8 @@ class GameStore:
 
     # ------------------------------------------------------------ creation
 
-    def create_pvp(self, creator, time_control=None):
-        color = random.choice(("white", "black"))      # server assigns colours
+    def create_pvp(self, creator, time_control=None, color="random"):
+        color = pick_color(color)
         with self._lock:
             session = GameSession(self._new_code(), "pvp", time_control=time_control,
                                   **{color: creator})
@@ -264,8 +276,7 @@ class GameStore:
         return session
 
     def create_ai(self, player, player_color):
-        if player_color not in ("white", "black"):
-            raise GameError("Pick white or black.")
+        player_color = pick_color(player_color)
         ai_color = other(player_color)
         with self._lock:
             session = GameSession(self._new_code(), "ai", ai_color=ai_color,
@@ -289,6 +300,39 @@ class GameStore:
             session.players[seat] = username
             session.version += 1
         return session
+
+    # ------------------------------------------------------------ rematch
+
+    def rematch(self, code, username):
+        """A player asks for a rematch after the game. PvP: once both asked, a new
+        game starts with the colours swapped (same clock). vs AI: starts at once,
+        you get the other colour. Everyone on the old page is sent to the new game."""
+        session = self.require(code)
+        with session.lock:
+            color = session.color_of(username)
+            if color is None:
+                raise GameError("Only the players can ask for a rematch.", 403)
+            if not session.is_over():
+                raise GameError("The game is not over yet.", 409)
+            if session.rematch_code is None:
+                session.rematch_offers.add(color)
+                if session.mode == "ai" or len(session.rematch_offers) == 2:
+                    session.rematch_code = self._start_rematch(session).code
+                session.version += 1
+        return session
+
+    def _start_rematch(self, old):
+        if old.mode == "ai":
+            player_color = other(old.ai_color)
+            return self.create_ai(old.players[player_color], old.ai_color)
+        with self._lock:
+            new = GameSession(self._new_code(), "pvp", time_control=old.time_control,
+                              white=old.players["black"], black=old.players["white"])
+            now = self._now()
+            for name in new.players.values():
+                new.note_viewer(name, now)
+            self._games[new.code] = new
+        return new
 
     # ------------------------------------------------------------ moves
 

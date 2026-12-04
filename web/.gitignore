@@ -9,3 +9,6 @@ data/secret_key
 __pycache__/
 *.pyc
 .pytest_cache/
+
+# self-play records from arena.py --record (can get large)
+*.jsonl

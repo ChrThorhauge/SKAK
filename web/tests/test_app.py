@@ -330,11 +330,12 @@ def test_game_page_and_pieces(make_client):
     code = game_code(c.post("/play/ai", data={"color": "black"}))
     page = c.get(f"/game/{code}")
     assert page.status_code == 200 and b"game.js" in page.data
-    for piece_set in ("classic", "modern"):
-        for piece in ("wK", "bp", "wp", "bN"):
-            r = c.get(f"/pieces/{piece_set}/{piece}.png")
-            assert r.status_code == 200 and r.mimetype == "image/png", (piece_set, piece)
-            r.close()
+    for piece in ("wK", "bp", "wp", "bN"):
+        r = c.get(f"/pieces/classic/{piece}.png")
+        assert r.status_code == 200 and r.mimetype == "image/png", piece
+        r.close()
+    assert c.get("/pieces/modern/wK.png").status_code == 404      # only the classic set is served
+    assert b"hint-pieces" not in page.data                         # no P / Pieces switch
     assert c.get("/pieces/classic/..%2Fmain.png").status_code == 404
     assert c.get("/pieces/classic/xx.png").status_code == 404
     assert c.get("/pieces/nope/wK.png").status_code == 404

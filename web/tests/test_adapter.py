@@ -1,7 +1,7 @@
 import pytest
 
 import adapter
-import ai
+import ai_random as ai      # any computer that returns a legal move
 
 
 def play(game, moves):

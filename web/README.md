@@ -62,7 +62,7 @@ The game page copies the look and controls of your pygame UI (`vibecode_ui.py`):
 - **Controls:** press, drag and release, or click-click. Pressing and releasing an
   already-selected piece deselects it, like in `main.py`. The promotion column of Q/R/B/N
   opens on the promotion square.
-- **Keys and sounds:** **P** switches piece set (`images_classic/` ↔ `images/`), **M**
+- **Keys and sounds:** the pieces are always the classic set (`images_classic/`), **M**
   turns sound on and off, and the sounds are the same as in pygame.
 
 The board flips for whoever plays black, and each player can only move their own pieces.
@@ -213,8 +213,8 @@ The vs-computer form has an **Opponent** dropdown. Its entries come from `AI_VER
 `config.py`, which maps a shown name to a module in `web/` with `choose_move(game, time_limit)`:
 
 ```python
-AI_VERSIONS = {"Latest": "ai", "Random": "ai_random"}
-DEFAULT_AI_VERSION = "Latest"
+AI_VERSIONS = {"Ingebot": "Ingebot", "Random": "ai_random"}
+DEFAULT_AI_VERSION = "Ingebot"
 ```
 
 To keep an old version playable, copy `ai.py` to e.g. `ai_v1.py` and add `"v1": "ai_v1"`.
@@ -275,8 +275,9 @@ Plays two AIs against each other in the terminal, without the server:
 
 - Running games live in memory, so restarting the server ends them. Finished PvP games are
   already saved in `games.json`.
-- The pieces come from your `images_classic/` and `images/` folders (read-only), set in
-  `PIECE_SETS` in `config.py`. Each browser remembers its own P and M choices.
+- The pieces come from your `images_classic/` folder (read-only), set in `PIECE_SETS` in
+  `config.py`. The web app always uses the first set listed there. Each browser remembers its
+  own M (sound) choice.
 
 ### JSON API (used by `game.js`)
 

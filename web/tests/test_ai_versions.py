@@ -1,9 +1,12 @@
 """Picking which computer version to play (config.AI_VERSIONS -> module with choose_move)."""
 
+import importlib
+
 import pytest
 
 import adapter
 import ai_random
+import config
 from game_store import GameError, GameStore
 
 VERSIONS = {"Latest": "ai", "Random": "ai_random"}
@@ -44,10 +47,16 @@ def test_missing_module_gives_a_clear_error():
     assert err.value.http_status == 500 and "ModuleNotFoundError" in err.value.message
 
 
+def test_config_versions_point_at_real_modules():
+    assert config.DEFAULT_AI_VERSION in config.AI_VERSIONS
+    for module in config.AI_VERSIONS.values():
+        assert callable(importlib.import_module(module).choose_move), module
+
+
 def test_menu_dropdown_and_route(make_client):
     c = make_client("alice")
     page = c.get("/menu").get_data(as_text=True)
-    assert '<option value="Latest" selected>' in page and '<option value="Random"' in page
+    assert '<option value="Engine" selected>' in page and '<option value="Random"' in page
     r = c.post("/play/ai", data={"color": "white", "ai_version": "Random"})
     code = r.headers["Location"].rsplit("/", 1)[1]
     state = c.get(f"/api/game/{code}").get_json()

@@ -3,7 +3,8 @@
 import pytest
 
 import adapter
-import ai
+import ai_random as ai      # any computer that returns a legal move
+import Ingebot
 from game_store import Clock, GameError, GameStore
 from storage import GameArchive
 
@@ -156,8 +157,8 @@ def test_broken_ai_gives_a_clear_error(monkeypatch):
     def unfinished(gs, valid_moves, time_limit):
         raise NotImplementedError("evaluate() is still empty")
 
-    monkeypatch.setattr(ai, "find_best_move", unfinished)
-    store = GameStore()
+    monkeypatch.setattr(Ingebot, "find_best_move", unfinished)
+    store = GameStore(ai_versions={"Ingebot": "Ingebot"})
     s = store.create_ai("alice", "white")
     with pytest.raises(GameError) as err:
         store.move(s.code, "alice", "e2e4")

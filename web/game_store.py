@@ -232,7 +232,7 @@ class GameStore:
                  ai_versions=None, default_ai_version=None):
         self.archive = archive            # storage.GameArchive or None
         self.ratings = ratings            # storage.UserStore (record_game) or None
-        self.ai_versions = dict(ai_versions or {"Latest": "ai"})     # name -> module
+        self.ai_versions = dict(ai_versions or {"Random": "ai_random"})     # name -> module
         self.default_ai_version = default_ai_version or next(iter(self.ai_versions))
         self.ai_time_limit = ai_time_limit
         self._now = now                   # swapped for a fake clock in the tests

@@ -22,10 +22,10 @@ SHARE_HOST = None
 
 # --- Files ------------------------------------------------------------------
 DATA_DIR = os.path.join(WEB_DIR, "data")          # users.json, games.json, secret_key
-# Your piece PNGs (read-only). The first one is the default; P switches, like in pygame.
+# Your piece PNGs (read-only). The web app always uses the first set; there is no
+# way to switch in the browser.
 PIECE_SETS = {
     "classic": os.path.join(PROJECT_DIR, "images_classic"),
-    "modern": os.path.join(PROJECT_DIR, "images"),
 }
 # Your sounds/ folder (read-only). Files there replace the built-in sounds, like in
 # pygame. Set to None to always use the built-in (generated) sounds.
@@ -48,5 +48,5 @@ AI_TIME_LIMIT = 1.5
 # Computer versions in the "Player vs AI" dropdown, in this order: shown name -> module in web/
 # with a choose_move(game, time_limit). To keep an old version playable, copy ai.py to
 # e.g. ai_v1.py and add "v1": "ai_v1" here.
-AI_VERSIONS = {"Latest": "ai", "Random": "ai_random"}
-DEFAULT_AI_VERSION = "Latest"
+AI_VERSIONS = {"Ingebot": "Ingebot", "Random": "ai_random"}
+DEFAULT_AI_VERSION = "Ingebot"

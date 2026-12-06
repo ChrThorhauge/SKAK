@@ -10,6 +10,10 @@ def app(tmp_path):
         "SECRET_KEY": "test-secret",
         "DATA_DIR": str(tmp_path),
         "DEV_ADMIN_BYPASS": True,
+        # The web tests check the game flow, not the engine: use a computer that always
+        # returns a legal move, so they don't break while Ingebot.py is being written.
+        "AI_VERSIONS": {"Engine": "ai_random", "Random": "ai_random"},
+        "DEFAULT_AI_VERSION": "Engine",
     })
 
 

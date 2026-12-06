@@ -1,6 +1,6 @@
 /* Game page. Draws the board and side panel the way vibecode_ui.py does in
    pygame (same colours, highlights, dots/rings, check glow, drag, promotion
-   column, move list, captured pieces, sounds, P / M keys).
+   column, move list, captured pieces, sounds, M / F keys).
 
    The server (= your engine via adapter.py) is the only source of truth:
    legal moves come from it, every move is POSTed and checked there, and the
@@ -53,8 +53,7 @@
   function savePref(key, value) {
     try { localStorage.setItem("skak." + key, value); } catch (e) { /* private mode */ }
   }
-  var pieceSet = loadPref("pieces", PIECE_SETS[0]);
-  if (PIECE_SETS.indexOf(pieceSet) === -1) { pieceSet = PIECE_SETS[0]; }
+  var pieceSet = PIECE_SETS[0];      // always the first set in config.PIECE_SETS
   var soundOn = loadPref("sound", "on") !== "off";
 
   // ---------------------------------------------------------------- helpers
@@ -586,8 +585,7 @@
 
   document.addEventListener("keydown", function (e) {
     if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) { return; }
-    if (e.key === "p" || e.key === "P") { switchPieces(); }
-    else if (e.key === "m" || e.key === "M") { toggleSound(); }
+    if (e.key === "m" || e.key === "M") { toggleSound(); }
     else if (e.key === "f" || e.key === "F") { flipBoard(); }
   });
   function flipBoard() {
@@ -596,17 +594,11 @@
     flipped = (state.you === "black") !== flipToggle;
     render();
   }
-  function switchPieces() {
-    pieceSet = PIECE_SETS[(PIECE_SETS.indexOf(pieceSet) + 1) % PIECE_SETS.length];
-    savePref("pieces", pieceSet);
-    render();
-  }
   function toggleSound() {
     soundOn = !soundOn;
     savePref("sound", soundOn ? "on" : "off");
     render();
   }
-  document.getElementById("hint-pieces").addEventListener("click", switchPieces);
   document.getElementById("hint-sound").addEventListener("click", toggleSound);
   document.getElementById("hint-flip").addEventListener("click", flipBoard);
 

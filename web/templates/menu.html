@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}SKAK · Menu{% endblock %}
+{% block content %}
+<div class="menu">
+  <section class="card">
+    <h2>Player vs Player</h2>
+    <p class="muted">Create a game and send the code or link to a friend.</p>
+    <form method="post" action="{{ url_for('new_pvp') }}">
+      <div class="tc-title">Time limit</div>
+      <div class="tc-grid">
+        {% for tc in time_controls + ["none"] %}
+          {% set minutes, increment = (tc.split("+") + ["0"])[:2] %}
+          <label class="tc">
+            <input type="radio" name="time_control" value="{{ tc }}" {% if tc == default_time_control %}checked{% endif %}>
+            <span>
+              {% if tc == "none" %}<strong>No clock</strong>
+              {% else %}<strong>{{ minutes }} min</strong><small>{% if increment != "0" %}+{{ increment }} s per move{% else %}no increment{% endif %}</small>{% endif %}
+            </span>
+          </label>
+        {% endfor %}
+      </div>
+      <div class="tc-title">Play as</div>
+      <div class="color-pick">
+        <label><input type="radio" name="color" value="white"> White</label>
+        <label><input type="radio" name="color" value="black"> Black</label>
+        <label><input type="radio" name="color" value="random" checked> Random</label>
+      </div>
+      <button class="primary">Create game</button>
+    </form>
+    <hr>
+    <form method="post" action="{{ url_for('join') }}" class="inline">
+      <input name="code" placeholder="Game code" required maxlength="6" autocomplete="off" class="code-input">
+      <button>Join</button>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>Player vs AI</h2>
+    <p class="muted">Pick which version of the computer to play.</p>
+    <form method="post" action="{{ url_for('new_ai') }}">
+      <div class="tc-title">Opponent</div>
+      <select name="ai_version">
+        {% for version in ai_versions %}
+          <option value="{{ version }}" {% if version == default_ai_version %}selected{% endif %}>{{ version }}</option>
+        {% endfor %}
+      </select>
+      <div class="tc-title">Play as</div>
+      <div class="color-pick">
+        <label><input type="radio" name="color" value="white" checked> White</label>
+        <label><input type="radio" name="color" value="black"> Black</label>
+      </div>
+      <button class="primary">Play</button>
+    </form>
+  </section>
+
+  <section class="card live" id="live" data-url="{{ url_for('menu_live') }}">
+    <h2>Live games</h2>
+    <div id="live-list">{% include "_live_games.html" %}</div>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  // Reload the "Live games" list every 3 s, so new games show up without refreshing.
+  (function () {
+    var box = document.getElementById("live-list");
+    var url = document.getElementById("live").dataset.url;
+    setInterval(function () {
+      fetch(url, { credentials: "same-origin" })
+        .then(function (r) { return r.ok ? r.text() : null; })
+        .then(function (html) { if (html !== null) { box.innerHTML = html; } })
+        .catch(function () { /* network blip: try again next time */ });
+    }, 3000);
+  })();
+</script>
+{% endblock %}

@@ -1,6 +1,20 @@
+import copy
+import os
+import random
+import sys
+import traceback
+
 import pygame as p
 import Engine
 import vibecode_ui  # VIBECODE
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "web"))
+import Ingebot  # noqa: E402  (lives in web/)
+
+# Who plays which colour: True = you (mouse), False = Ingebot.
+WHITE_IS_HUMAN = False
+BLACK_IS_HUMAN = False
+AI_TIME_LIMIT = 5   # seconds per computer move
 
 
 WIDTH = 1200  # VIBECODE: was 1024
@@ -44,10 +58,14 @@ def main():
     move_made = False 
 
     while running:
+        human_turn = WHITE_IS_HUMAN if gs.white_to_move else BLACK_IS_HUMAN
         for e in p.event.get():
             vibecode_ui.handle_event(e, square_selected)  # VIBECODE: dragging, scrolling, P / M keys
             if e.type == p.QUIT:
                 running = False
+
+            elif not human_turn and (e.type == p.MOUSEBUTTONDOWN or vibecode_ui.is_drop(e)):
+                continue  # the computer is to move: ignore clicks on the board
 
             elif e.type == p.MOUSEBUTTONDOWN or vibecode_ui.is_drop(e):  # VIBECODE: dropping a dragged piece counts as the 2nd click
                 if not vibecode_ui.is_board_click(e):  # VIBECODE: ignore clicks on the side panel
@@ -81,6 +99,10 @@ def main():
             elif e.type == p.KEYDOWN:
                 if e.key == p.K_z:
                     gs.undo_move()
+                    # vs the computer: also take back its move, so it's your turn again
+                    is_human = WHITE_IS_HUMAN if gs.white_to_move else BLACK_IS_HUMAN
+                    if not is_human and (WHITE_IS_HUMAN or BLACK_IS_HUMAN) and gs.move_log:
+                        gs.undo_move()
                     move_made = True
                     square_selected = ()  # VIBECODE: clear the selection on undo
                     player_clicks = []  # VIBECODE
@@ -99,10 +121,36 @@ def main():
             elif gs.draw_by_repetition:
                 print("Draw by repetition")
 
+        human_turn = WHITE_IS_HUMAN if gs.white_to_move else BLACK_IS_HUMAN
+        if not human_turn and valid_moves and not move_made:
+            vibecode_ui.draw(screen, gs, square_selected, valid_moves)  # show your move before it thinks
+            p.display.flip()
+            ai_move = computer_move(gs, valid_moves)
+            gs.make_move(ai_move)
+            vibecode_ui.on_move(gs, ai_move, valid_moves)
+            print(ai_move.get_chess_notation())
+            move_made = True
+            p.event.clear([p.MOUSEBUTTONDOWN, p.MOUSEBUTTONUP])  # drop clicks made while it was thinking
+            continue
+
 
         clock.tick(MAX_FPS)
         vibecode_ui.draw(screen, gs, square_selected, valid_moves)  # VIBECODE: was draw_game_state(screen, gs)
         p.display.flip()
+
+
+def computer_move(gs, valid_moves):
+    """Ingebot's move for the position in gs. It searches on a copy, so the real game
+    can't be changed by the search; a crash or no answer falls back to a random move."""
+    try:
+        best = Ingebot.find_best_move(copy.deepcopy(gs), list(valid_moves), AI_TIME_LIMIT)
+    except Exception:
+        traceback.print_exc()
+        best = None
+    for valid in valid_moves:          # use the real game's Move object (moves compare by id)
+        if best is not None and valid == best:
+            return valid
+    return random.choice(valid_moves)
 
 
 def choose_promotion(screen, clock, color):

@@ -1,3 +1,59 @@
+Version 0.12.0
+Play the computer in pygame: run main.py, no server needed. WHITE_IS_HUMAN / BLACK_IS_HUMAN at the top
+pick who plays what (both False = the computer plays itself). Z takes back your move and the computer's.
+If the computer's search crashes or finds nothing, it plays a random legal move instead.
+Web: the computer menu is Ingebot (default) and Random. Always the classic pieces, the P switch is gone.
+
+
+
+Version 0.11.0
+Pick which computer to play in the menu: Latest (ai.py) or Random (ai_random.py).
+More versions go in AI_VERSIONS in web/config.py, e.g. copy ai.py to ai_v1.py to keep an old one.
+arena.py plays two AIs against each other in the terminal: score, Elo estimate, time per move.
+--record saves every position (FEN, move, result) for training a network later.
+
+
+
+Version 0.10.0
+Name, rating, captured pieces and clock now sit above (opponent) and below (you) the board.
+Choose White, Black or Random when creating a game.
+Rematch button after the game, colours swap. Vs the computer: play again as the other colour.
+
+
+
+Version 0.9.0
+Elo ratings (ELO.py, K = 32). Both ratings update after every finished PvP game, +/- shown on the player cards.
+
+
+
+Version 0.8.0
+Spectate: live games list in the menu, Just watch, F flips the board, players see who is watching.
+In-game chat as speech bubbles on the player cards, with Good luck / Nice move / gg buttons. Not saved.
+
+
+
+Version 0.7.0
+Chess clock for PvP, kept by the server: 3 or 10 min, with or without increment, or no clock.
+Ratings shown next to the names.
+ai.py: the computer gets a copy of the game and a time limit, ready for my own search.
+
+
+
+Version 0.6.1
+The web board looks like vibecode_ui.py: same colours, highlights, drag, promotion column, sounds, P and M keys.
+Moves in standard notation, captured pieces, both piece sets.
+Game links survive logging in, Copy link uses the LAN address.
+
+
+
+Version 0.6.0
+Web version in web/ (Flask) so friends on the same Wi-Fi can play in the browser.
+Accounts with hashed passwords, PvP with a game code or link, Player vs AI (random moves for now).
+web/adapter.py is the only file that talks to Engine.py, the engine itself is not changed.
+Tests with pytest, setup steps in web/README.md.
+
+
+
 Version 0.5.1
 Draw by repetition.
 

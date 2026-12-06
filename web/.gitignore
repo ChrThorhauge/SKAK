@@ -1,0 +1,14 @@
+# virtual environment
+.venv/
+
+# runtime data: password hashes, game history, session secret
+data/*.json
+data/*.tmp
+data/secret_key
+
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# self-play records from arena.py --record (can get large)
+*.jsonl

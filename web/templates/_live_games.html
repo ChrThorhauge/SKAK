@@ -1,0 +1,27 @@
+{# The menu's "Live games" list. Also served alone by /menu/live, which the menu reloads every few seconds. #}
+{% if live %}
+  <ul class="live-list">
+    {% for g in live %}
+      <li>
+        <span class="lg-players">
+          {% for color in ("white", "black") %}
+            {% set name, rating = g.players[color] %}
+            <span class="lg-player">
+              <span class="disc {{ color[0] }}"></span>
+              {% if name %}{{ name }}{% if rating %} <span class="muted">({{ rating }})</span>{% endif %}
+              {% else %}<span class="muted">waiting…</span>{% endif %}
+            </span>
+            {% if loop.first %}<span class="muted">vs</span>{% endif %}
+          {% endfor %}
+        </span>
+        <span class="lg-meta muted">
+          {% if g.mode == "ai" %}vs computer ({{ g.ai_version }}){% else %}{{ g.time_control or "no clock" }}{% endif %}
+          · move {{ g.moves // 2 + 1 }}
+        </span>
+        <a class="btn{% if g.action == 'Join' %} primary{% endif %}" href="{{ g.url }}">{{ g.action }}</a>
+      </li>
+    {% endfor %}
+  </ul>
+{% else %}
+  <p class="muted">No games right now. Create one, and it shows up here for others to watch.</p>
+{% endif %}

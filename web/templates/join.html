@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}SKAK · Join {{ game.code }}{% endblock %}
+{% block content %}
+<section class="card narrow">
+  <h2>Join game {{ game.code }}</h2>
+  <p>
+    {% for color in ("white", "black") if game.players[color] %}
+      {{ game.players[color] }} <span class="muted">({{ rating_of(game.players[color]) }})</span> plays {{ color }}.
+    {% endfor %}
+    You'll play <strong>{{ game.open_seat }}</strong>.
+  </p>
+  <p class="muted">Clock: {{ game.time_control or "none" }}</p>
+  <form method="post" action="{{ url_for('join') }}">
+    <input type="hidden" name="code" value="{{ game.code }}">
+    <button class="primary">Join game</button>
+  </form>
+  <p><a href="{{ url_for('game_page', code=game.code, watch=1) }}">Just watch</a></p>
+  <p><a href="{{ url_for('menu') }}">Back to menu</a></p>
+</section>
+{% endblock %}

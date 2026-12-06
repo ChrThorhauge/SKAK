@@ -1,3 +1,11 @@
+Version 0.12.0
+Play the computer in pygame: run main.py, no server needed. WHITE_IS_HUMAN / BLACK_IS_HUMAN at the top
+pick who plays what (both False = the computer plays itself). Z takes back your move and the computer's.
+If the computer's search crashes or finds nothing, it plays a random legal move instead.
+Web: the computer menu is Ingebot (default) and Random. Always the classic pieces, the P switch is gone.
+
+
+
 Version 0.11.0
 Pick which computer to play in the menu: Latest (ai.py) or Random (ai_random.py).
 More versions go in AI_VERSIONS in web/config.py, e.g. copy ai.py to ai_v1.py to keep an old one.

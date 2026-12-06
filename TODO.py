@@ -3,18 +3,18 @@
 
 
 ## PHASE II##
-# pieces below, choose white/black when creating game
-#clock below also,#user name and rating also 
 # picture?
+
 # not undo but just see the latest moves wiht arrow, througgout the whole project 
 #obs på om det ændrer min engine,py??????
-# rematch and then it auto switches colors 
-# with the ai, how can we maybe version control it, so the user 
+
 # can select what model they want to play against 
 
 
 ##remove wierd pieces 
-##move ai out of /web, and change the names 
+##move ai out of /web, and change the names
+# able to drag pieces even though it isnt their turn 
+# view board and back analysis
 
 
 ##PHASE III##

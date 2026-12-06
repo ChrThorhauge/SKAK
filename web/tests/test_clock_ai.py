@@ -3,7 +3,8 @@
 import pytest
 
 import adapter
-import ai_random as ai      # any computer that returns a legal move
+import ai_random as ai      # a computer with no safety net
+import Ingebot
 from game_store import Clock, GameError, GameStore
 from storage import GameArchive
 
@@ -127,7 +128,7 @@ def test_choose_move_plays_on_a_copy():
     game = adapter.new_game()
     for _ in range(10):
         before = adapter.to_dict(game)
-        move = ai.choose_move(adapter.copy_game(game), 0.1)
+        move = Ingebot.choose_move(adapter.copy_game(game), 0.1)
         assert adapter.to_dict(game) == before
         assert move in adapter.legal_moves(game)
         adapter.make_move(game, move)
@@ -143,8 +144,8 @@ def test_server_gives_ai_a_copy_and_the_time_limit(monkeypatch):
         gs.make_move(gs.get_valid_moves()[0])
         return "e7e5"                           # ...but the real game only gets this one
 
-    monkeypatch.setattr(ai, "choose_move", messy_ai)
-    store = GameStore(ai_time_limit=0.25)
+    monkeypatch.setattr(Ingebot, "choose_move", messy_ai)
+    store = GameStore(ai_time_limit=0.25, ai_versions={"Ingebot": "Ingebot"})
     s = store.create_ai("alice", "white")
     store.move(s.code, "alice", "e2e4")
     assert seen["time_limit"] == 0.25
@@ -245,3 +246,12 @@ def test_chat_stays_open_briefly_after_the_game():
     assert store.snapshot(s.code, white)["chat_open"] is False
     with pytest.raises(GameError):
         store.send_chat(s.code, black, "gg")
+
+
+def test_ingebot_plays_a_random_move_if_the_search_crashes(monkeypatch):
+    def unfinished(gs, valid_moves, time_limit):
+        raise NotImplementedError("evaluate() is still empty")
+
+    monkeypatch.setattr(Ingebot, "find_best_move", unfinished)
+    game = adapter.new_game()
+    assert Ingebot.choose_move(game, 0.1) in adapter.legal_moves(game)

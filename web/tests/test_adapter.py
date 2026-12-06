@@ -1,7 +1,7 @@
 import pytest
 
 import adapter
-import ai_random as ai      # any computer that returns a legal move
+import Ingebot
 
 
 def play(game, moves):
@@ -157,6 +157,6 @@ def test_history_captured_and_check_square():
 def test_ai_returns_a_legal_move():
     game = adapter.new_game()
     for _ in range(10):
-        move = ai.choose_move(game)
+        move = Ingebot.choose_move(game)
         assert move in adapter.legal_moves(game)
         adapter.make_move(game, move)

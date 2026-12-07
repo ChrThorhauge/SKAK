@@ -200,7 +200,7 @@ There's no clock against the computer. It gets about `AI_TIME_LIMIT` seconds per
 (1.5 by default, in `config.py`) and should answer within that. While it thinks, the
 status pill says "Computer is thinking…".
 
-`ai.py` is where your own engine goes: `choose_move(game, time_limit)` calls
+`../models/Ingebot.py` is your own engine: `choose_move(game, time_limit)` calls
 `find_best_move(gs, valid_moves, time_limit)`, which works directly on your `Game_state` and
 `Move` objects. The server hands the AI a **copy** of the
 game, so the search can make and undo moves freely, and players can still poll the real
@@ -210,14 +210,14 @@ full traceback in the server window.
 ### Computer versions
 
 The vs-computer form has an **Opponent** dropdown. Its entries come from `AI_VERSIONS` in
-`config.py`, which maps a shown name to a module in `web/` with `choose_move(game, time_limit)`:
+`config.py`, which maps a shown name to a module in `models/` (next to `Engine.py`) with `choose_move(game, time_limit)`:
 
 ```python
 AI_VERSIONS = {"Ingebot": "Ingebot", "Random": "ai_random"}
 DEFAULT_AI_VERSION = "Ingebot"
 ```
 
-To keep an old version playable, copy `ai.py` to e.g. `ai_v1.py` and add `"v1": "ai_v1"`.
+To keep an old version playable, copy `models/Ingebot.py` to e.g. `models/Ingebot_v1.py` and add `"v1": "Ingebot_v1"`.
 The version is shown on the computer's player strip ("Computer (v1)") and in the Live games
 list, and a rematch keeps the same version. Restart the server after adding one.
 
@@ -226,13 +226,13 @@ list, and a rematch keeps the same version. Restart the server after adding one.
 Plays two AIs against each other in the terminal, without the server:
 
 ```powershell
-.venv\Scripts\python arena.py ai ai_random                  # your AI vs random moves
-.venv\Scripts\python arena.py ai ai_v1 --games 20 --time 0.5
-.venv\Scripts\python arena.py ai ai --games 50 --record selfplay.jsonl
+.venv\Scripts\python arena.py Ingebot ai_random             # your AI vs random moves
+.venv\Scripts\python arena.py Ingebot Ingebot_v1 --games 20 --time 0.5
+.venv\Scripts\python arena.py Ingebot Ingebot --games 50 --record selfplay.jsonl
 ```
 
-- The two arguments are module names: any `.py` in `web/` with `choose_move(game, time_limit)`.
-  To keep an old version, copy `ai.py` to e.g. `ai_v1.py` before changing it.
+- The two arguments are module names: any `.py` in `models/` with `choose_move(game, time_limit)`.
+  To keep an old version, copy `Ingebot.py` to e.g. `Ingebot_v1.py` before changing it.
 - Colours alternate every game. At the end it prints `+wins =draws -losses`, the score, the
   Elo difference that score suggests, and the average and slowest think time per move.
 - An AI that crashes or plays an illegal move loses that game, and the error is printed.
@@ -247,8 +247,8 @@ Plays two AIs against each other in the terminal, without the server:
 | File | What it does |
 |---|---|
 | `adapter.py` | **The only bridge to `Engine.py`.** `new_game`, `legal_moves`, `make_move`, `to_dict` (+ `status`, `winner`, `turn`, `to_fen`, `captured`, standard notation). |
-| `ai.py` | `choose_move(game, time_limit) -> str`. Random for now: your own AI goes here (see "Playing the computer"). |
-| `ai_random.py` | A random mover, the baseline opponent for `arena.py`. |
+| `../models/Ingebot.py` | `choose_move(game, time_limit) -> str`: your own AI (see "Playing the computer"). |
+| `../models/ai_random.py` | A random mover, the baseline opponent for `arena.py`. |
 | `arena.py` | AI vs AI in the terminal: score table, think times, optional self-play records. |
 | `app.py` | Flask routes (pages + JSON API) and the `python app.py [--dev]` entry point. |
 | `game_store.py` | Games in memory: seats/colours, turn checks, the `Clock`, AI replies, archiving finished PvP games. |
@@ -292,4 +292,4 @@ Plays two AIs against each other in the terminal, without the server:
   once both agreed.
 - `POST /api/game/<code>/move` with `{"move": "e2e4"}` returns the new state. Errors:
   `400` illegal move, `403` not your game, `409` not your turn / waiting for opponent /
-  game over / time is up, `500` the computer's move failed (bug in `ai.py`).
+  game over / time is up, `500` the computer's move failed (bug in the AI module).

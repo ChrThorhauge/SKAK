@@ -21,7 +21,7 @@ Things the engine does not provide that are implemented here as helpers:
     vibecode_ui.py, ported here because that file needs pygame
   * captured pieces per side, from the engine's move_log
 
-For the computer opponent (ai.py):
+For the computer opponents (models/Ingebot.py, models/ai_random.py):
 
     copy_game(game)       -> Game        independent copy for a search to play on
     engine_state(game)    -> Engine.Game_state   (only ever pass a copy to a search)
@@ -33,8 +33,10 @@ import os
 import sys
 
 _ENGINE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-if _ENGINE_DIR not in sys.path:
-    sys.path.insert(0, _ENGINE_DIR)
+_MODELS_DIR = os.path.join(_ENGINE_DIR, "models")   # the AIs: Ingebot.py, ai_random.py, ...
+for _path in (_ENGINE_DIR, _MODELS_DIR):
+    if _path not in sys.path:
+        sys.path.insert(0, _path)
 
 import Engine  # noqa: E402  (the user's engine; never modified from here)
 

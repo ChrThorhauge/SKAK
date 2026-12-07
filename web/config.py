@@ -45,8 +45,8 @@ DEFAULT_TIME_CONTROL = "10+0"   # preselected in the menu ("none" = no clock)
 # The AI has no clock: it just answers within about this long.
 AI_TIME_LIMIT = 1.5
 
-# Computer versions in the "Player vs AI" dropdown, in this order: shown name -> module in web/
-# with a choose_move(game, time_limit). To keep an old version playable, copy ai.py to
-# e.g. ai_v1.py and add "v1": "ai_v1" here.
+# Computer versions in the "Player vs AI" dropdown, in this order: shown name -> module in
+# models/ with a choose_move(game, time_limit). To keep an old version playable, copy
+# models/Ingebot.py to e.g. models/Ingebot_v1.py and add "v1": "Ingebot_v1" here.
 AI_VERSIONS = {"Ingebot": "Ingebot", "Random": "ai_random"}
 DEFAULT_AI_VERSION = "Ingebot"

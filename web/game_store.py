@@ -428,10 +428,10 @@ class GameStore:
                 and adapter.turn(session.game) == session.ai_color):
             try:
                 # The search gets a copy, so it can't break the real game.
-                ai = importlib.import_module(session.ai_module)   # e.g. ai.py, ai_random.py
+                ai = importlib.import_module(session.ai_module)   # models/Ingebot.py, models/ai_random.py, ...
                 choice = ai.choose_move(adapter.copy_game(session.game), self.ai_time_limit)
                 adapter.make_move(session.game, choice)     # checked like a player's move
-            except Exception as e:                          # bug in ai.py: show it, don't crash
+            except Exception as e:                          # bug in the AI: show it, don't crash
                 traceback.print_exc()
                 raise GameError(f"The computer failed to move ({type(e).__name__}: {e}). "
                                 "See the server window.", 500)

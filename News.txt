@@ -1,3 +1,6 @@
+Version 0.12.1
+initialize Ingebot2. GOAL: negamax w/ alpha beta pruning
+
 Version 0.12.0
 Play the computer in pygame: run main.py, no server needed. WHITE_IS_HUMAN / BLACK_IS_HUMAN at the top
 pick who plays what (both False = the computer plays itself). Z takes back your move and the computer's.

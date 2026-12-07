@@ -8,8 +8,10 @@ import pygame as p
 import Engine
 import vibecode_ui  # VIBECODE
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "web"))
-import Ingebot  # noqa: E402  (lives in web/)
+_HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(_HERE, "web"))      # adapter.py, which Ingebot uses
+sys.path.insert(0, os.path.join(_HERE, "models"))   # the AIs
+import Ingebot  # noqa: E402  (lives in models/)
 
 # Who plays which colour: True = you (mouse), False = Ingebot.
 WHITE_IS_HUMAN = False

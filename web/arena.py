@@ -1,12 +1,12 @@
-"""Play two AIs against each other, e.g. a new version of ai.py against an old one.
+"""Play two AIs against each other, e.g. a new version of Ingebot.py against an old one.
 
-    .venv\\Scripts\\python arena.py ai ai_random
-    .venv\\Scripts\\python arena.py ai ai_old --games 20 --time 0.5
-    .venv\\Scripts\\python arena.py ai ai --games 50 --record selfplay.jsonl
+    .venv\\Scripts\\python arena.py Ingebot ai_random
+    .venv\\Scripts\\python arena.py Ingebot Ingebot_v1 --games 20 --time 0.5
+    .venv\\Scripts\\python arena.py Ingebot Ingebot --games 50 --record selfplay.jsonl
 
-The two arguments are module names: any .py file in web/ with a
-choose_move(game, time_limit) function, the same one the server calls. To keep
-an old version, copy ai.py to e.g. ai_v1.py before you change it.
+The two arguments are module names: any .py file in models/ (next to Engine.py)
+with a choose_move(game, time_limit) function, the same one the server calls. To
+keep an old version, copy Ingebot.py to e.g. Ingebot_v1.py before you change it.
 
 Colours alternate every game. An AI that crashes or returns an illegal move
 loses that game, and its error is printed. Games longer than --max-plies
@@ -130,7 +130,7 @@ def run(name_a, name_b, games=10, time_limit=0.5, max_plies=300, record=None):
 
 def main():
     parser = argparse.ArgumentParser(description="Play two AIs against each other.")
-    parser.add_argument("a", help="module name, e.g. ai")
+    parser.add_argument("a", help="module name, e.g. Ingebot")
     parser.add_argument("b", help="module name, e.g. ai_random")
     parser.add_argument("--games", type=int, default=10)
     parser.add_argument("--time", type=float, default=0.5, help="seconds per move (time_limit)")

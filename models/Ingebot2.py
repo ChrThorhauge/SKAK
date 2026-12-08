@@ -47,60 +47,46 @@ def random_move(gs, valid_moves, time_limit):
 
 def find_best_move(gs, valid_moves, time_limit):
     best_move = None
+    turn = 1 if gs.white_to_move else -1
+    best_score = -10**20
 
-    if gs.white_to_move:
-        best_score = -CHECKMATE
-    else: 
-        best_score = CHECKMATE
 
     random.shuffle(valid_moves)          # shuffles in place (returns None)
     for move in valid_moves:
         gs.make_move(move)
-        score = minimax(gs, MAX_DEPTH -1)
+        score = -negamax(gs, MAX_DEPTH -1, -turn)
         gs.undo_move()
 
-        if gs.white_to_move and score > best_score:
+        if score > best_score:
             best_score = score
             best_move = move
-        elif not gs.white_to_move and score < best_score:
-            best_score = score
-            best_move = move
-
     return best_move
 
 
 
-def minimax(gs, depth):
+def negamax(gs, depth, turn):
     valid_moves = gs.get_valid_moves()
-
+    
     if not valid_moves:
         if gs.checkmate: 
-            return -CHECKMATE if gs.white_to_move else CHECKMATE 
+            return -CHECKMATE
         else:
             return STALEMATE
-
+    
     if depth == 0:
-        return score_material(gs.board)
+        return score_board(gs.board) * turn
 
-    if gs.white_to_move:
-        score = -CHECKMATE
-
-        for move in valid_moves:
-            gs.make_move(move)
-            score = max(score, minimax(gs, depth -1))
-            gs.undo_move()
-        return score
-    else:
-        score = CHECKMATE
-
-        for move in valid_moves:
-            gs.make_move(move)
-            score = min(score, minimax(gs, depth -1))
-            gs.undo_move()
-        return score
+    best = -CHECKMATE
+    for move in valid_moves:
+        gs.make_move(move)
+        score = -negamax(gs, depth-1, -turn)
+        gs.undo_move()
+        best = max(best, score)
+    return best
 
 
-def score_material(board):
+
+def score_board(board):
     score = 0
     for row in board:
         for square in row:

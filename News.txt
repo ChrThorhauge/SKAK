@@ -1,3 +1,6 @@
+Version 0.13.0
+negamax in ingebot 2
+
 Version 0.12.1
 initialize Ingebot2. GOAL: negamax w/ alpha beta pruning
 

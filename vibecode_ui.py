@@ -560,18 +560,57 @@ def _draw_game_over(screen, gs):
         title, sub = "Stalemate", "Draw"
     else:
         title, sub = "Draw", "Threefold repetition"
-    card = p.Rect(0, 0, 280, 130)
-    card.center = (S.board_px // 2, S.board_px // 2)
+    card = _game_over_card()
     shadow = p.Surface(card.inflate(16, 16).size, p.SRCALPHA)
     p.draw.rect(shadow, (0, 0, 0, 90), shadow.get_rect(), border_radius=18)
     screen.blit(shadow, card.inflate(16, 16).move(0, 4))
     p.draw.rect(screen, PANEL_BG, card, border_radius=14)
     t = _text(title, 34, TEXT, True)
     s = _text(sub, 20, ACCENT if gs.checkmate else MUTED, True)
-    h = _text("Z to undo", 14, MUTED)
     screen.blit(t, (card.centerx - t.get_width() // 2, card.y + 14))
     screen.blit(s, (card.centerx - s.get_width() // 2, card.y + 62))
-    screen.blit(h, (card.centerx - h.get_width() // 2, card.y + 96))
+
+    button = _play_again_button()
+    hover = button.collidepoint(to_board(S.mouse))
+    p.draw.rect(screen, (150, 204, 96) if hover else ACCENT, button, border_radius=10)
+    b = _text("Play again", 17, PANEL_BG, True)
+    screen.blit(b, (button.centerx - b.get_width() // 2, button.centery - b.get_height() // 2))
+
+    h = _text("Z to undo", 14, MUTED)
+    screen.blit(h, (card.centerx - h.get_width() // 2, card.y + 156))
+
+
+def _game_over_card():
+    card = p.Rect(0, 0, 280, 184)
+    card.center = (S.board_px // 2, S.board_px // 2)
+    return card
+
+
+def _play_again_button():
+    """In board coordinates, like everything drawn on the board."""
+    card = _game_over_card()
+    button = p.Rect(0, 0, 170, 42)
+    button.midtop = (card.centerx, card.y + 102)
+    return button
+
+
+def is_play_again_click(e, gs):
+    """True for a left click on the "Play again" button (only shown when the game is over)."""
+    if e.type != p.MOUSEBUTTONDOWN or e.button != 1:
+        return False
+    if not (gs.checkmate or gs.stalemate or gs.draw_by_repetition):
+        return False
+    return _play_again_button().collidepoint(to_board(e.pos))
+
+
+def new_game():
+    """Call when main.py starts a fresh Game_state: clears the move list scroll, check glow, etc."""
+    S.drag_from = None
+    S.pending_move = None
+    S.in_check = False
+    S.scroll = 0
+    S.max_scroll = 0
+    S.follow = True
 
 
 # =============================================================================

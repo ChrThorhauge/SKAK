@@ -11,7 +11,7 @@ import vibecode_ui  # VIBECODE
 _HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(_HERE, "web"))      # adapter.py, which Ingebot uses
 sys.path.insert(0, os.path.join(_HERE, "models"))   # the AIs
-import Ingebot  # noqa: E402  (lives in models/)
+import Ingebot2  # noqa: E402  (lives in models/)
 
 # Who plays which colour: True = you (mouse), False = Ingebot.
 WHITE_IS_HUMAN = False
@@ -65,6 +65,16 @@ def main():
             vibecode_ui.handle_event(e, square_selected)  # VIBECODE: dragging, scrolling, P / M keys
             if e.type == p.QUIT:
                 running = False
+
+            elif vibecode_ui.is_play_again_click(e, gs):  # before the next check: works in AI vs AI too
+                gs = Engine.Game_state()
+                valid_moves = gs.get_valid_moves()
+                square_selected = ()
+                player_clicks = []
+                move_made = False
+                vibecode_ui.new_game()
+                print("New game")
+                break  # the rest of this frame's events belong to the old game
 
             elif not human_turn and (e.type == p.MOUSEBUTTONDOWN or vibecode_ui.is_drop(e)):
                 continue  # the computer is to move: ignore clicks on the board
@@ -145,7 +155,7 @@ def computer_move(gs, valid_moves):
     """Ingebot's move for the position in gs. It searches on a copy, so the real game
     can't be changed by the search; a crash or no answer falls back to a random move."""
     try:
-        best = Ingebot.find_best_move(copy.deepcopy(gs), list(valid_moves), AI_TIME_LIMIT)
+        best = Ingebot2.find_best_move(copy.deepcopy(gs), list(valid_moves), AI_TIME_LIMIT)
     except Exception:
         traceback.print_exc()
         best = None

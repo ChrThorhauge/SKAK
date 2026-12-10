@@ -1,3 +1,6 @@
+Version 13.1
+New evaluation function in ingebot2
+
 Version 0.13.0
 negamax in ingebot 2
 

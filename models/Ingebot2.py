@@ -47,7 +47,7 @@ def random_move(gs, valid_moves, time_limit):
 def find_best_move(gs, valid_moves, time_limit):
     best_move = None
     turn = 1 if gs.white_to_move else -1
-    best_score = -flot("inf")
+    best_score = -float("inf")
 
     alpha = -float("inf")
     beta = float("inf")
@@ -101,7 +101,7 @@ def negamax(gs, depth, alpha, beta, turn):
 
 
 CENTER_FILES = (3, 4)              # d and e
-CENTER_PAWN_BONUS = {1: 10, 2: 25, 3: 25, 4:26}   # steps from the start row -> bonus (centipawns)
+CENTER_PAWN_BONUS = {1: 10, 2: 25, 3: 25}   # steps from the start row -> bonus (centipawns)
 CASTLE_BONUS = 25 
 WHITE_CASTLED_SQUARES = ((7, 6), (7, 2))   # g1, c1
 BLACK_CASTLED_SQUARES = ((0, 6), (0, 2))   # g8, c8

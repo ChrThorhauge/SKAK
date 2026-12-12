@@ -29,6 +29,7 @@
   var boardEl = document.getElementById("board");
   var state = null;       // last state from the server
   var view = null;        // what is drawn (state, or state + my move while it is sent)
+  var ply = null;         // browsing history: show the position after this many moves (null = live)
   var selected = null;    // square name, e.g. "e2"
   var drag = null;        // {from, wasSelected, x, y, over, id}
   var promo = null;       // {from, to} while the promotion column is open
@@ -457,6 +458,12 @@
     var pill = document.getElementById("status");
     var text, tone = "";
     if (statusError) { text = statusError; tone = "muted"; }
+    else if (ply !== null) {
+      text = (ply === 0 ? "Start position"
+        : "Viewing " + Math.ceil(ply / 2) + (ply % 2 === 1 ? ". " : "... ") + state.san[ply - 1]) +
+        "  ·  End = live";
+      tone = "muted";
+    }
     else if (view.status === "checkmate") { text = "Checkmate  ·  " + cap(view.winner) + " wins"; tone = "accent"; }
     else if (view.status === "stalemate") { text = "Stalemate  ·  draw"; tone = "muted"; }
     else if (view.status === "repetition") { text = "Draw  ·  repetition"; tone = "muted"; }
@@ -476,26 +483,35 @@
     document.getElementById("share").classList.toggle("hidden", !(waiting && state.you));
     var list = document.getElementById("moves");
     list.classList.toggle("hidden", waiting && !!state.you);
-    var key = state.san.join(" ");
+    var shown = ply === null ? state.san.length : ply;      // number of moves in the position drawn
+    var key = state.san.join(" ") + "|" + shown;
     if (list.dataset.key !== key) {
-      var follow = list.scrollTop + list.clientHeight >= list.scrollHeight - 30;
+      var follow = ply === null && list.scrollTop + list.clientHeight >= list.scrollHeight - 30;
       list.dataset.key = key;
       list.innerHTML = "";
       if (!state.san.length) {
         el("div", "empty", list).textContent = "No moves yet";
       }
+      var current = null;
       for (var i = 0; i < state.san.length; i += 2) {
         var row = el("div", "row", list);
         el("span", "num", row).textContent = (i / 2 + 1) + ".";
         for (var j = 0; j < 2; j++) {
           var cellEl = el("span", "mv", row);
           if (state.san[i + j] !== undefined) {
-            var chip = el("span", i + j === state.san.length - 1 ? "last" : "", cellEl);
+            var chip = el("span", i + j === shown - 1 ? "last" : "", cellEl);
             chip.textContent = state.san[i + j];
+            chip.dataset.ply = i + j + 1;                    // click = show the position after this move
+            if (i + j === shown - 1) { current = row; }
           }
         }
       }
       if (follow) { list.scrollTop = list.scrollHeight; }
+      else if (ply !== null && current) {                   // keep the move being viewed visible
+        var lr = list.getBoundingClientRect(), rr = current.getBoundingClientRect();
+        if (rr.top < lr.top) { list.scrollTop -= lr.top - rr.top; }
+        else if (rr.bottom > lr.bottom) { list.scrollTop += rr.bottom - lr.bottom; }
+      }
     }
 
     document.getElementById("sound-label").textContent = soundOn ? "Sound on" : "Sound off";
@@ -521,7 +537,8 @@
 
   // ---------------------------------------------------------------- input (mirrors main.py)
   function canInput() {
-    return state && state.your_turn && !sending && !holding && !promo && view.status === "ongoing";
+    return state && state.your_turn && ply === null && !sending && !holding && !promo &&
+      view.status === "ongoing";
   }
 
   function tryMove(from, to) {
@@ -538,7 +555,8 @@
 
   boardEl.addEventListener("pointerdown", function (e) {
     if (e.pointerType === "mouse" && e.button !== 0) { return; }
-    if (!canInput()) { return; }
+    if (ply !== null) { e.preventDefault(); showPly(Infinity); return; }   // browsing: a click goes back to live
+    if (!canInput()) { startFreeDrag(e); return; }
     var name = nameAtPoint(e.clientX, e.clientY);
     if (!name) { return; }
     e.preventDefault();
@@ -567,13 +585,36 @@
     if (over !== drag.over) { drag.over = over; render(); }
   });
 
+  // Not my turn (or the computer is thinking): my pieces can still be picked up
+  // and moved around, with no legal-move dots, and fly back when dropped.
+  function startFreeDrag(e) {
+    if (!state || !state.you || promo || view.status !== "ongoing") { return; }
+    var name = nameAtPoint(e.clientX, e.clientY);
+    if (!name) { return; }
+    var p = pieceAt(view.board, name);
+    if (colorOf(p) !== state.you) { return; }
+    e.preventDefault();
+    selected = null;
+    drag = { from: name, wasSelected: false, over: name, id: e.pointerId, free: true };
+    try { boardEl.setPointerCapture(e.pointerId); } catch (err) { /* old browser */ }
+    dragImg.src = pieceUrl(p);
+    placeDragImg(e.clientX, e.clientY);
+    dragImg.classList.remove("hidden");
+    render();
+  }
+
   function endDrag(e, cancelled) {
     if (!drag || e.pointerId !== drag.id) { return; }
     var d = drag;
     drag = null;
     dragImg.classList.add("hidden");
     var name = cancelled ? null : nameAtPoint(e.clientX, e.clientY);
-    if (name && name !== d.from) {                 // dropped on another square
+    if (d.free) {
+      // Picked up while it wasn't my turn. If the opponent has moved in the
+      // meantime and the drop is a legal move now, play it; otherwise fly back.
+      selected = null;
+      if (name && name !== d.from && canInput()) { tryMove(d.from, name); }
+    } else if (name && name !== d.from) {          // dropped on another square
       selected = tryMove(d.from, name) ? null : name;
     } else if (name === d.from && d.wasSelected) { // click on the selected piece = deselect
       selected = null;
@@ -587,6 +628,16 @@
     if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) { return; }
     if (e.key === "m" || e.key === "M") { toggleSound(); }
     else if (e.key === "f" || e.key === "F") { flipBoard(); }
+    else if (e.key === "ArrowLeft") { e.preventDefault(); stepHistory(-1); }
+    else if (e.key === "ArrowRight") { e.preventDefault(); stepHistory(1); }
+    else if (e.key === "Home") { e.preventDefault(); showPly(0); }
+    else if (e.key === "End") { e.preventDefault(); showPly(Infinity); }
+  });
+  document.getElementById("hint-back").addEventListener("click", function () { stepHistory(-1); });
+  document.getElementById("hint-forward").addEventListener("click", function () { stepHistory(1); });
+  document.getElementById("moves").addEventListener("click", function (e) {
+    var chip = e.target.closest ? e.target.closest("[data-ply]") : null;
+    if (chip) { showPly(parseInt(chip.dataset.ply, 10)); }
   });
   function flipBoard() {
     if (!state) { return; }
@@ -656,6 +707,40 @@
     });
   }
 
+  // ---------------------------------------------------------------- browsing history (← → Home End)
+  // Only changes what is drawn; the game itself is untouched. A new move from
+  // the server (opponent or computer) jumps back to the live position.
+  function historyView(s, n) {
+    if (n === 0) {
+      return Object.assign({}, s, {
+        board: s.start_board, last_move: null, check_square: null,
+        status: "ongoing", winner: null, turn: "white", your_turn: false
+      });
+    }
+    var h = s.history[n - 1];
+    return Object.assign({}, s, {
+      board: h.board, last_move: h.uci, check_square: h.check_square,
+      status: h.status, winner: h.status === "ongoing" ? null : s.winner,
+      turn: n % 2 === 1 ? "black" : "white", your_turn: false
+    });
+  }
+
+  function viewFor(s) { return ply === null ? s : historyView(s, ply); }
+
+  function showPly(n) {
+    if (!state || sending || holding || drag || promo) { return; }
+    var len = state.history.length;
+    ply = n >= len ? null : Math.max(0, n);
+    selected = null;
+    view = viewFor(state);
+    render();
+  }
+
+  function stepHistory(delta) {
+    if (!state) { return; }
+    showPly((ply === null ? state.history.length : ply) + delta);
+  }
+
   function applyState(s) {
     if (s.rematch && s.rematch.code) {               // both said yes: go to the new game
       window.location.href = GAME_URL.replace("CODE", s.rematch.code);
@@ -663,9 +748,12 @@
     }
     var first = state === null;
     if (!first && s.status === "timeout" && state.status !== "timeout") { play("game_end"); }
+    if (first || s.history.length !== state.history.length || s.status !== state.status) {
+      ply = null;                                    // new move (or time ran out): back to live
+    }
     state = s;
     clockAt = chatAt = performance.now();
-    view = s;
+    view = viewFor(s);
     flipped = (s.you === "black") !== flipToggle;    // black plays from the bottom
     statusError = null;
     if (first) { heard = s.history.length; } else { playNewMoves(s.history); }
@@ -697,8 +785,8 @@
     var wide = vw > 900;
     var maxW = wide ? vw - 452 - 28 - 32 - 12 : vw - 32 - 12;
     var strips = 2 * (50 + 8);                       // player strips above and below (--strip)
-    var maxH = wide ? vh - header - 32 - 12 - strips : maxW;
-    sq = Math.max(32, Math.min(80, Math.floor(Math.min(maxW, maxH) / 8)));
+    var maxH = wide ? vh - header - 12 - 12 - strips : maxW;   // 12 = space under the board (.game-page main)
+    sq = Math.max(32, Math.min(112, Math.floor(Math.min(maxW, maxH) / 8)));
     document.documentElement.style.setProperty("--sq", sq + "px");
     dragImg.style.width = dragImg.style.height = sq + "px";
   }

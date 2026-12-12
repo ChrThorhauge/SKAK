@@ -61,6 +61,7 @@ class Game:
         self.state = Engine.Game_state()
         self.moves = []              # coordinate strings played so far
         self.history = []            # one dict per move, see make_move()
+        self.start_board = _board_rows(self)   # position before move 1 (for browsing history)
         self._legal = {}             # move string -> Engine.Move
         self._refresh()
 
@@ -115,6 +116,8 @@ def make_move(game, move):
         "castle": bool(engine_move.is_castle_move),
         "check": check,
         "status": status(game),          # status right after this move
+        "board": _board_rows(game),      # position right after this move (for browsing history)
+        "check_square": _check_square(game),
     })
 
 
@@ -179,10 +182,7 @@ def move_to_str(engine_move):
 def to_dict(game):
     s = game.state
     in_check = s.in_check()
-    check_square = None
-    if in_check:
-        r, c = s.white_king_location if s.white_to_move else s.black_king_location
-        check_square = _square_name(r, c)
+    check_square = _check_square(game)
     return {
         "board": _board_rows(game),
         "turn": turn(game),
@@ -193,6 +193,7 @@ def to_dict(game):
         "moves": list(game.moves),
         "san": [h["san"] for h in game.history],
         "history": [dict(h) for h in game.history],
+        "start_board": [list(row) for row in game.start_board],
         "last_move": game.moves[-1] if game.moves else None,
         "captured": captured(game),
         "fen": to_fen(game),
@@ -216,6 +217,15 @@ def _letter(piece):
     """Engine piece ("wK", "bp") -> board letter ("K", "p")."""
     letter = piece[1].lower()
     return letter.upper() if piece[0] == "w" else letter
+
+
+def _check_square(game):
+    """Square of the king that is in check right now ("e1"), or None."""
+    s = game.state
+    if not s.in_check():
+        return None
+    r, c = s.white_king_location if s.white_to_move else s.black_king_location
+    return _square_name(r, c)
 
 
 def _square_name(r, c):

@@ -1,3 +1,7 @@
+Version 13.5 
+new drag behaviour out of turn
+Get valid_moves is not called in when depth = 0
+
 Version 13.1
 New evaluation function in ingebot2
 

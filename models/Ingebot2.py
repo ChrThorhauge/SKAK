@@ -69,6 +69,9 @@ def find_best_move(gs, valid_moves, time_limit):
 
 
 def negamax(gs, depth, alpha, beta, turn):
+    if depth == 0:
+        return score_board(gs) * turn
+ 
     valid_moves = gs.get_valid_moves()
 
     if gs.draw_by_repetition:
@@ -80,8 +83,6 @@ def negamax(gs, depth, alpha, beta, turn):
         else:
             return STALEMATE
     
-    if depth == 0:
-        return score_board(gs) * turn
 
     best = -float("inf")
 

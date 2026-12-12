@@ -142,9 +142,13 @@ def test_history_captured_and_check_square():
     play(game, ["e2e4", "d7d5", "e4d5", "d8d5", "b1c3", "d5e5", "g1e2"])
     d = adapter.to_dict(game)
     assert d["captured"] == {"white": ["p"], "black": ["P"]}
-    assert d["history"][2] == {"uci": "e4d5", "san": "exd5", "capture": True, "castle": False,
-                               "check": False, "status": "ongoing"}
+    h = dict(d["history"][2])
+    board, check_square = h.pop("board"), h.pop("check_square")
+    assert h == {"uci": "e4d5", "san": "exd5", "capture": True, "castle": False,
+                 "check": False, "status": "ongoing"}
+    assert board[3][3] == "P" and board[4][4] == "." and check_square is None   # pawn now on d5
     assert d["history"][5]["check"] is True and d["san"][5] == "Qe5+"
+    assert d["history"][5]["check_square"] == "e1"
     assert d["check_square"] is None                             # Ne2 blocked the check
 
     game = adapter.new_game()
@@ -152,6 +156,22 @@ def test_history_captured_and_check_square():
     d = adapter.to_dict(game)
     assert d["check_square"] == "e1"
     assert d["history"][-1]["status"] == "checkmate"
+
+
+def test_history_snapshots_let_you_browse_every_position():
+    game = adapter.new_game()
+    start = adapter.to_dict(game)
+    assert start["start_board"] == start["board"] and start["history"] == []
+
+    moves = ["e2e4", "d7d5", "e4d5", "d8d5", "b1c3", "d5e5", "g1e2"]
+    boards = []
+    for m in moves:
+        adapter.make_move(game, m)
+        boards.append(adapter.to_dict(game)["board"])                # live board after each move
+    d = adapter.to_dict(game)
+    assert [h["board"] for h in d["history"]] == boards
+    assert d["start_board"] == start["board"]                         # unchanged by the moves
+    assert d["history"][-1]["board"] == d["board"]
 
 
 def test_ai_returns_a_legal_move():

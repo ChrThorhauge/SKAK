@@ -11,7 +11,7 @@ import vibecode_ui  # VIBECODE
 _HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(_HERE, "web"))      # adapter.py, which Ingebot uses
 sys.path.insert(0, os.path.join(_HERE, "models"))   # the AIs
-import Ingebot2  # noqa: E402  (lives in models/)
+import Ingebot2  
 
 # Who plays which colour: True = you (mouse), False = Ingebot.
 WHITE_IS_HUMAN = False

@@ -79,7 +79,7 @@ def negamax(gs, depth, alpha, beta, turn):
     
     if not valid_moves:
         if gs.checkmate: 
-            return -CHECKMATE
+            return -(CHECKMATE + depth)
         else:
             return STALEMATE
     
@@ -106,7 +106,7 @@ CENTER_PAWN_BONUS = {1: 10, 2: 25, 3: 25}   # steps from the start row -> bonus 
 CASTLE_BONUS = 25 
 WHITE_CASTLED_SQUARES = ((7, 6), (7, 2))   # g1, c1
 BLACK_CASTLED_SQUARES = ((0, 6), (0, 2))   # g8, c8
-LATE_PAWN_BONUS = {1: 10, 2: 25, 3: 25, 4: 50, 5: 200}
+LATE_PAWN_BONUS = {1: 10, 2: 25, 3: 40, 4: 60, 5: 200}
 
 def score_board(gs):
     """From White's point of view: White's pieces count plus, Black's minus."""

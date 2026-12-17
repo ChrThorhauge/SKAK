@@ -10,7 +10,7 @@ PIECE_VALUES = {"K": 0, "Q": 900, "R": 500, "B": 330, "N": 320, "p": 100}   # ce
 CHECKMATE = 10**20
 STALEMATE = 0
 
-MAX_DEPTH = 8
+MAX_DEPTH = 10
 
 
 class OutOfTime(Exception):
@@ -49,7 +49,7 @@ def find_best_move(gs, valid_moves, time_limit):
     
     best_move = None
     best_score = -float("inf")
-    
+
     turn = 1 if gs.white_to_move else -1
 
     move_ordering(valid_moves)          # shuffles in place (returns None)

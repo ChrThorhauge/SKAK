@@ -46,9 +46,11 @@ class Player:
             self.think_times.append(time.monotonic() - start)
 
 
-def play_game(white, black, time_limit, max_plies=300):
+def play_game(white, black, time_limit, max_plies=300, on_move=None):
     """Plays one game. Returns (winner, how it ended, positions) where winner is
-    "white" / "black" / None and positions is [(fen, move), ...]."""
+    "white" / "black" / None and positions is [(fen, move), ...].
+    on_move(color, move), if given, is called after every legal move (the
+    arena window uses it to show the game while it is played)."""
     game = adapter.new_game()
     players = {"white": white, "black": black}
     positions = []
@@ -69,6 +71,8 @@ def play_game(white, black, time_limit, max_plies=300):
             traceback.print_exc()
             return _other(color), "crash", positions
         positions.append((fen, move))
+        if on_move:
+            on_move(color, move)
     return adapter.winner(game), adapter.status(game), positions
 
 

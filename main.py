@@ -14,7 +14,7 @@ sys.path.insert(0, os.path.join(_HERE, "models"))   # the AIs
 import Ingebot2  
 
 # Who plays which colour: True = you (mouse), False = Ingebot.
-WHITE_IS_HUMAN = False
+WHITE_IS_HUMAN = True
 BLACK_IS_HUMAN = False
 AI_TIME_LIMIT = 5   # seconds per computer move
 

@@ -1,3 +1,7 @@
+Version 0.2.1
+Iterative deepening for ingebot 2. also time litmit.
+preparing to vibecode the arena for all previous bots to begin real improvemnt.
+
 Version 0.2.0
 Minor buff to ingebot2 endgame, update visual, where moves update instantly
 

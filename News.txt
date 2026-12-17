@@ -1,3 +1,12 @@
+Version 0.15.0
+Arena window: python arena_app/app.py. Pick two bots and watch their games while they are played,
+several games at once (one per CPU core), colours switch every game, wins / draws / losses counted.
+Standard match = 100 games, 1 s per move. It saves a result bar (stronger bot left; green win,
+grey draw, red loss) and the evolution chart: every version against the baseline (Ingebot).
+The baseline can be switched in the Results tab (e.g. to Ingebot2 when the bots get strong),
+nothing is deleted. Everything is saved in arena_app/results/. See arena_app/README.md.
+Ingebot2: MAX_DEPTH 10 (the clock stops her, not the depth). Web: the computer gets 3 s per move.
+
 Version 0.14.1
 Iterative deepening for ingebot 2. also time litmit.
 preparing to vibecode the arena for all previous bots to begin real improvemnt.

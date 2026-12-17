@@ -10,7 +10,7 @@ PIECE_VALUES = {"K": 0, "Q": 900, "R": 500, "B": 330, "N": 320, "p": 100}   # ce
 CHECKMATE = 10**20
 STALEMATE = 0
 
-MAX_DEPTH = 4
+MAX_DEPTH = 8
 
 
 class OutOfTime(Exception):
@@ -21,7 +21,7 @@ class OutOfTime(Exception):
 
 # ---------------------------------------------------------------- called by the server
 
-def choose_move(game, time_limit=10):
+def choose_move(game, time_limit=2):
     gs = adapter.engine_state(game)          # `game` is already a copy: safe to change
     valid_moves = gs.get_valid_moves()
     if not valid_moves:
@@ -45,30 +45,70 @@ def random_move(gs, valid_moves, time_limit):
 
 
 def find_best_move(gs, valid_moves, time_limit):
+    deadline = time.monotonic() + time_limit*0.9
+    
     best_move = None
-    turn = 1 if gs.white_to_move else -1
     best_score = -float("inf")
+    
+    turn = 1 if gs.white_to_move else -1
 
+    move_ordering(valid_moves)          # shuffles in place (returns None)
+    for depth in range(1, MAX_DEPTH +1):
+        move, score, finished = search_root(gs, valid_moves, depth, turn, deadline)
+
+        if move is not None:
+            best_move = move
+            best_score = score
+            print(depth, adapter.move_to_str(best_move), best_score, finished)
+
+        if best_score >= CHECKMATE:
+            break
+
+        if not finished:
+            break
+        
+        valid_moves.remove(best_move)
+        valid_moves.insert(0, best_move)
+     
+    return best_move
+        
+
+
+def search_root(gs, valid_moves, depth, turn, deadline):
+    
     alpha = -float("inf")
     beta = float("inf")
 
+    best_move = None
+    best_score = -float("inf")
+
+    finished = False
+
+    try:
+        for move in valid_moves:
+            gs.make_move(move)
+            score = -negamax(gs, depth -1, -beta, -alpha, -turn, deadline)
+            gs.undo_move()
+
+            if score > best_score:
+                best_score = score
+                best_move = move
+    
+            alpha = max(alpha, score)
+        finished = True
+    except OutOfTime:
+        pass
+
+    return best_move, best_score, finished
 
 
-    move_ordering(valid_moves)          # shuffles in place (returns None)
-    for move in valid_moves:
-        gs.make_move(move)
-        score = -negamax(gs, MAX_DEPTH -1, -beta, -alpha, -turn)
-        gs.undo_move()
-
-        if score > best_score:
-            best_score = score
-            best_move = move
-        alpha = max(alpha, score)
-    return best_move
 
 
-
-def negamax(gs, depth, alpha, beta, turn):
+def negamax(gs, depth, alpha, beta, turn, deadline):
+    
+    if time.monotonic() > deadline:
+        raise OutOfTime
+    
     if depth == 0:
         return score_board(gs) * turn
  
@@ -89,7 +129,7 @@ def negamax(gs, depth, alpha, beta, turn):
     move_ordering(valid_moves)
     for move in valid_moves:
         gs.make_move(move)
-        score = -negamax(gs, depth-1, -beta, -alpha, -turn)
+        score = -negamax(gs, depth-1, -beta, -alpha, -turn, deadline)
         gs.undo_move()
         best = max(best, score)
 

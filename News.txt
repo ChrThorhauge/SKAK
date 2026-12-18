@@ -1,3 +1,6 @@
+Version 0.15.1
+more on the arena
+
 Version 0.15.0
 Arena window: python arena_app/app.py. Pick two bots and watch their games while they are played,
 several games at once (one per CPU core), colours switch every game, wins / draws / losses counted.

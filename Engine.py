@@ -164,13 +164,27 @@ class Game_state():
 
 
     def get_valid_moves(self):
-        moves = [m for m in self.get_all_moves() if self.is_legal(m)]
-
+        
         king_row, king_col = self.white_king_location if self.white_to_move else self.black_king_location
+        checked = self.in_check()
+        moves = []
+
+        for move in self.get_all_moves():
+            dr = move.start_row - king_row
+            dc = move.start_col - king_col
+            on_line = (dr == 0) or (dc == 0) or (abs(dr)==abs(dc))
+
+            must_test = checked or on_line or move.is_en_passant_move
+
+            if not must_test:
+                moves.append(move)
+            elif must_test and self.is_legal(move):
+                moves.append(move)
+
         self.get_castle_moves(king_row, king_col, moves)
 
         if len(moves) == 0:
-            if self.in_check() == True:
+            if checked:
                 self.checkmate = True
             else:
                 self.stalemate = True
@@ -182,7 +196,8 @@ class Game_state():
         self.draw_by_repetition = self.position_log.count(self.position_log[-1]) >= 3
 
         return moves
-    
+
+        
 
     def is_legal(self, move):
         self.make_move(move)

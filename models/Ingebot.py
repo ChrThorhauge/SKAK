@@ -46,6 +46,22 @@ def random_move(gs, valid_moves, time_limit):
 
 
 def find_best_move(gs, valid_moves, time_limit):
+    deadline = time.monotonic() + time_limit*0.9
+    best_move = None
+
+    random.shuffle(valid_moves)          # shuffles in place (returns None)
+    try:
+        for depth in range(1, MAX_DEPTH +1):
+            move = search_root(gs, valid_moves, depth, deadline)
+            if move is not None:
+                best_move = move
+    except OutOfTime:
+        pass                             # keep the move from the last finished depth
+
+    return best_move
+
+
+def search_root(gs, valid_moves, depth, deadline):
     best_move = None
 
     if gs.white_to_move:
@@ -53,10 +69,9 @@ def find_best_move(gs, valid_moves, time_limit):
     else: 
         best_score = CHECKMATE
 
-    random.shuffle(valid_moves)          # shuffles in place (returns None)
     for move in valid_moves:
         gs.make_move(move)
-        score = minimax(gs, MAX_DEPTH -1)
+        score = minimax(gs, depth -1, deadline)
         gs.undo_move()
 
         if gs.white_to_move and score > best_score:
@@ -70,7 +85,10 @@ def find_best_move(gs, valid_moves, time_limit):
 
 
 
-def minimax(gs, depth):
+def minimax(gs, depth, deadline):
+    if time.monotonic() > deadline:
+        raise OutOfTime
+
     valid_moves = gs.get_valid_moves()
 
     if not valid_moves:
@@ -87,7 +105,7 @@ def minimax(gs, depth):
 
         for move in valid_moves:
             gs.make_move(move)
-            score = max(score, minimax(gs, depth -1))
+            score = max(score, minimax(gs, depth -1, deadline))
             gs.undo_move()
         return score
     else:
@@ -95,7 +113,7 @@ def minimax(gs, depth):
 
         for move in valid_moves:
             gs.make_move(move)
-            score = min(score, minimax(gs, depth -1))
+            score = min(score, minimax(gs, depth -1, deadline))
             gs.undo_move()
         return score
 

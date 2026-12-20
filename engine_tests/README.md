@@ -1,7 +1,7 @@
 # Engine tests
 
-Checks that `Engine.py` follows the rules of chess, and measures how fast it generates moves.
-Run the tests after every change to the engine, and especially after speed-ups.
+Checks that `Engine.py` still plays by the rules, and how fast it finds the moves.
+Run them every time you change the engine, especially when you try to make it faster.
 
 ## Run the tests
 
@@ -10,32 +10,36 @@ cd engine_tests
 ..\web\.venv\Scripts\python -m pytest
 ```
 
-- **test_perft.py**: perft counts every legal move sequence to a fixed depth from six
-  standard positions (start, kiwipete, endgame, promotions, tricky, middlegame). The correct
-  counts are known ([chessprogramming.org/Perft_Results](https://www.chessprogramming.org/Perft_Results)),
-  so a wrong count means a missing move, an illegal move allowed, or an undo that doesn't restore
-  the position. It also checks the checkmate, stalemate and in-check flags.
-- **test_attacks.py**: tests for `is_square_attacked(row, col, by_color)`. They are skipped until
-  that method exists in `Game_state`.
+Passed = good. Failed = something broke. Skipped = it did not run, so check the function name.
 
-## Find the wrong move when perft fails
+- **test_perft.py**: counts all legal moves a few moves deep, from six positions. The right numbers
+  are known ([Perft Results](https://www.chessprogramming.org/Perft_Results)), so a wrong number means
+  a move is missing, an illegal move got through, or undo is broken.
+  Also checks checkmate, stalemate and in check.
+- **test_attacks.py**: small positions for `is_square_attacked(r, c, by_color)`, one piece at a time.
+  Also checks that it agrees with `in_check()`.
+
+## Perft fails, which move is wrong?
 
 ```
 python engine_tests/perft.py kiwipete 3
 ```
 
-This prints the count below every first move ("divide"). Compare it with a known-good engine
-(e.g. Stockfish: `position fen <fen>` then `go perft 3`), go into the move whose count differs,
-and repeat one level deeper until you find the bad move.
+Run it from the main folder. It shows the count for each first move. Compare with Stockfish
+(`position fen <fen>`, then `go perft 3`). Find the move with a different number, play it, and do the
+same one move deeper. Keep going until you find the bad move.
 
-## Measure speed
+## How fast is it?
 
 ```
-python engine_tests/bench.py            # ms per get_valid_moves() call and perft nodes/s
-python engine_tests/bench.py --profile  # plus the functions that take the most time
+python engine_tests/bench.py            # ms per get_valid_moves() and positions per second
+python engine_tests/bench.py --profile  # also shows where the time goes
 ```
 
-Numbers depend on the PC, so compare before and after on the same machine.
+Run it before and after a change, on the same PC. If it says WRONG COUNT!, the speed does not matter,
+fix the bug first.
 
-Promotions: the engine only generates queen promotions (the player picks the piece in `main.py`).
-Perft counts all four, so `perft.py` expands each promotion into Q, R, B and N.
+## Note
+
+The engine only makes queen promotions, the player picks the piece in `main.py`.
+Perft counts all four, so `perft.py` turns each promotion into Q, R, B and N.

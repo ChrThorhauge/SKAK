@@ -42,8 +42,8 @@ The games are played by `web/arena.py`, the same code as the command-line arena:
   this limit two bots could shuffle their pieces forever.
 - **The time limit is passed to the bot,** like the web server does. The arena doesn't enforce
   it: a bot that ignores it simply takes longer. If a bot's slowest move goes over 110 % of
-  the limit, its time is shown in red, so you can see it's not keeping to it. The old
-  `Ingebot` ignores the limit (it always searches to depth 2).
+  the limit, its time is shown in red, so you can see it's not keeping to it. `Ingebot`
+  searches to depth 2 at most, and stops earlier if the time runs out.
 - **What bots print is hidden** (e.g. Ingebot2's line per depth). Errors still show.
 
 ## The bars
@@ -86,7 +86,7 @@ Everything is saved in `arena_app/results/`:
 
 | File | What |
 |---|---|
-| `results.json` | Every match, custom ones too, with every game's moves, the result and how it ended, and the time used. |
+| `results.json` | Every match, custom ones too: wins, draws and losses, the settings, and the time used. The games themselves aren't saved. |
 | `<date>_<A>_vs_<B>.png` | The bar of a standard match, saved when it finishes. |
 | `evolution.png` | The evolution chart against the current baseline, updated after every standard match and when you switch baseline. |
 | `evolution_<baseline>.png` | The same chart for each baseline you've used, so the old charts stay. |

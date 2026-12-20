@@ -1,3 +1,7 @@
+Version 0.15.3
+Ingebot has a time limit too, so she is easier to run in the arena. Still depth 2 at most.
+The arena only saves the result (wins, draws, losses), not the games.
+
 Version 0.15.2
 is_square_attacked function 
 

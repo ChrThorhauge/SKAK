@@ -14,10 +14,10 @@ with every count from a's point of view:
      "games_planned": 100, "time_limit": 1.0, "max_plies": 300, "workers": 7,
      "standard": true, "complete": true,
      "wins": 61, "draws": 22, "losses": 17,
-     "think": {"a": {"total": .., "moves": .., "max": ..}, "b": {...}},
-     "games": [game, ...]}
+     "think": {"a": {"total": .., "moves": .., "max": ..}, "b": {...}}}
 
-A game:
+While a match runs it also has "games": [game, ...], but the games are not saved
+to the file, only the counts. A game:
     {"index": 0, "white": "Ingebot2", "black": "Ingebot", "a_color": "white",
      "winner": "white" | "black" | null, "how": "checkmate", "plies": 87,
      "a_score": 1 | 0.5 | 0, "moves": ["e2e4", ...], "think": {"a": {..}, "b": {..}}}
@@ -193,9 +193,11 @@ def load(path=None):
 
 
 def save_match(match, path=None):
-    """Adds the match to the file (or replaces the one with the same id)."""
+    """Adds the match to the file (or replaces the one with the same id).
+    Only the result is saved, not the games."""
     data = _read(path)
-    data["matches"] = [m for m in data["matches"] if m["id"] != match["id"]] + [match]
+    saved = {key: value for key, value in match.items() if key != "games"}
+    data["matches"] = [m for m in data["matches"] if m["id"] != match["id"]] + [saved]
     _write(data, path)
     return data["matches"]
 

@@ -64,6 +64,18 @@ def test_save_and_load_roundtrip(tmp_path):
     assert len(saved) == 1 and results.load(path)[0]["wins"] == 5
 
 
+def test_games_are_not_saved_only_the_counts(tmp_path):
+    path = str(tmp_path / "results.json")
+    m = results.new_match("X", "Y", 1, 1.0, 1)
+    think = {"total": 1.0, "moves": 1, "max": 1.0}
+    results.add_game(m, {"a_score": 1, "moves": ["e2e4"], "think": {"a": think, "b": think}})
+    results.save_match(m, path)
+    saved = results.load(path)[0]
+    assert "games" not in saved
+    assert (saved["wins"], saved["draws"], saved["losses"]) == (1, 0, 0)
+    assert len(m["games"]) == 1                                       # the running match keeps them
+
+
 def test_baseline_is_saved_and_kept_when_matches_are_saved(tmp_path):
     path = str(tmp_path / "results.json")
     assert results.get_baseline(path) == results.BASELINE           # nothing saved yet

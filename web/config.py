@@ -43,7 +43,7 @@ DEFAULT_TIME_CONTROL = "10+0"   # preselected in the menu ("none" = no clock)
 
 # Seconds the computer gets per move in Player vs AI (passed to ai.choose_move).
 # The AI has no clock: it just answers within about this long.
-AI_TIME_LIMIT = 1.5
+AI_TIME_LIMIT = 3
 
 # Computer versions in the "Player vs AI" dropdown, in this order: shown name -> module in
 # models/ with a choose_move(game, time_limit). To keep an old version playable, copy

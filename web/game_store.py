@@ -296,8 +296,7 @@ class GameStore:
                                   **{player_color: player, ai_color: AI_NAME})
             session.note_viewer(player, self._now())
             self._games[session.code] = session
-        with session.lock:
-            self._maybe_ai_move(session)                # AI opens if it is white
+        self._maybe_ai_move(session)                    # AI opens if it is white
         return session
 
     def join(self, code, username):
@@ -374,9 +373,9 @@ class GameStore:
                 if session.is_over():
                     session.clock.stop(now)
             session.version += 1
-            self._maybe_ai_move(session)
             self._mark_ended(session, now)
             self._maybe_archive(session)
+        self._maybe_ai_move(session)        # after the lock is released, see _maybe_ai_move
         return session
 
     # ------------------------------------------------------------ chat
@@ -424,18 +423,28 @@ class GameStore:
             self._maybe_archive(session)
 
     def _maybe_ai_move(self, session):
-        if (session.mode == "ai" and not adapter.is_over(session.game)
-                and adapter.turn(session.game) == session.ai_color):
-            try:
-                # The search gets a copy, so it can't break the real game.
-                ai = importlib.import_module(session.ai_module)   # models/Ingebot.py, models/ai_random.py, ...
-                choice = ai.choose_move(adapter.copy_game(session.game), self.ai_time_limit)
+        """Lets the computer reply. Call it WITHOUT holding session.lock: the AI
+        thinks on a copy while the lock is free, so polls (spectators) get the
+        player's move right away instead of both moves at once after the search."""
+        with session.lock:
+            if not (session.mode == "ai" and not adapter.is_over(session.game)
+                    and adapter.turn(session.game) == session.ai_color):
+                return
+            game, version = adapter.copy_game(session.game), session.version
+        try:
+            # The search gets a copy, so it can't break the real game.
+            ai = importlib.import_module(session.ai_module)   # models/Ingebot.py, models/ai_random.py, ...
+            choice = ai.choose_move(game, self.ai_time_limit)
+            with session.lock:
+                if session.version != version:              # game changed while it thought
+                    return
                 adapter.make_move(session.game, choice)     # checked like a player's move
-            except Exception as e:                          # bug in the AI: show it, don't crash
-                traceback.print_exc()
-                raise GameError(f"The computer failed to move ({type(e).__name__}: {e}). "
-                                "See the server window.", 500)
-            session.version += 1
+                session.version += 1
+                self._mark_ended(session, self._now())
+        except Exception as e:                              # bug in the AI: show it, don't crash
+            traceback.print_exc()
+            raise GameError(f"The computer failed to move ({type(e).__name__}: {e}). "
+                            "See the server window.", 500)
 
     def _maybe_archive(self, session):
         if session.mode != "pvp" or session.archived or not session.is_over():

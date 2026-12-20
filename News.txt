@@ -1,4 +1,38 @@
-Version 13.1
+Version 0.3.4 
+Final engine speedup before ingebot3
+
+Version 0.3.3
+Ingebot has a time limit too, so she is easier to run in the arena. Still depth 2 at most.
+The arena only saves the result (wins, draws, losses), not the games.
+
+Version 0.3.2
+is_square_attacked function 
+
+Version 0.3.1
+more on the arena
+
+Version 0.3.0
+Arena window: python arena_app/app.py. Pick two bots and watch their games while they are played,
+several games at once (one per CPU core), colours switch every game, wins / draws / losses counted.
+Standard match = 100 games, 1 s per move. It saves a result bar (stronger bot left; green win,
+grey draw, red loss) and the evolution chart: every version against the baseline (Ingebot).
+The baseline can be switched in the Results tab (e.g. to Ingebot2 when the bots get strong),
+nothing is deleted. Everything is saved in arena_app/results/. See arena_app/README.md.
+Ingebot2: MAX_DEPTH 10 (the clock stops her, not the depth). Web: the computer gets 3 s per move.
+
+Version 0.2.1
+Iterative deepening for ingebot 2. also time litmit.
+preparing to vibecode the arena for all previous bots to begin real improvemnt.
+
+Version 0.2.0
+Minor buff to ingebot2 endgame, update visual, where moves update instantly
+
+
+Version 0.13.2 
+new drag behaviour out of turn
+Get valid_moves is not called in when depth = 0
+
+Version 0.13.1
 New evaluation function in ingebot2
 
 Version 0.13.0

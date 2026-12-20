@@ -1,0 +1,120 @@
+{
+ "matches": [
+  {
+   "id": "20261217-215136_Ingebot2_vs_Ingebot",
+   "date": "2026-12-17T21:51:36",
+   "a": "Ingebot2",
+   "b": "Ingebot",
+   "a_code": "8cc2365812",
+   "b_code": "76c71b13cf",
+   "games_planned": 20,
+   "time_limit": 1.0,
+   "max_plies": 300,
+   "workers": 1,
+   "standard": false,
+   "complete": false,
+   "wins": 1,
+   "draws": 0,
+   "losses": 0,
+   "think": {
+    "a": {
+     "total": 76.0429999998305,
+     "moves": 84,
+     "max": 0.9379999998491257
+    },
+    "b": {
+     "total": 25.113000000827014,
+     "moves": 83,
+     "max": 0.9529999999795109
+    }
+   }
+  },
+  {
+   "id": "20261217-221252_Ingebot2_vs_Ingebot",
+   "date": "2026-12-17T22:12:52",
+   "a": "Ingebot2",
+   "b": "Ingebot",
+   "a_code": "8cc2365812",
+   "b_code": "76c71b13cf",
+   "games_planned": 10,
+   "time_limit": 0.5,
+   "max_plies": 300,
+   "workers": 2,
+   "standard": false,
+   "complete": true,
+   "wins": 10,
+   "draws": 0,
+   "losses": 0,
+   "think": {
+    "a": {
+     "total": 162.63500000350177,
+     "moves": 363,
+     "max": 0.4839999999385327
+    },
+    "b": {
+     "total": 178.39099999703467,
+     "moves": 358,
+     "max": 2.452999999979511
+    }
+   }
+  },
+  {
+   "id": "20261220-151033_Ingebot2_vs_Ingebot",
+   "date": "2026-12-20T15:10:33",
+   "a": "Ingebot2",
+   "b": "Ingebot",
+   "a_code": "8cc2365812",
+   "b_code": "96bc97c176",
+   "games_planned": 10,
+   "time_limit": 0.5,
+   "max_plies": 300,
+   "workers": 5,
+   "standard": false,
+   "complete": true,
+   "wins": 10,
+   "draws": 0,
+   "losses": 0,
+   "think": {
+    "a": {
+     "total": 112.14728250019834,
+     "moves": 257,
+     "max": 0.46197609999217093
+    },
+    "b": {
+     "total": 52.744733600120526,
+     "moves": 252,
+     "max": 0.4553955000010319
+    }
+   }
+  },
+  {
+   "id": "20261220-151146_Ingebot2_vs_Ingebot2",
+   "date": "2026-12-20T15:11:46",
+   "a": "Ingebot2",
+   "b": "Ingebot2",
+   "a_code": "8cc2365812",
+   "b_code": "8cc2365812",
+   "games_planned": 10,
+   "time_limit": 0.5,
+   "max_plies": 300,
+   "workers": 5,
+   "standard": false,
+   "complete": true,
+   "wins": 5,
+   "draws": 2,
+   "losses": 3,
+   "think": {
+    "a": {
+     "total": 300.11534389996086,
+     "moves": 659,
+     "max": 0.5048838000220712
+    },
+    "b": {
+     "total": 299.9680560005945,
+     "moves": 657,
+     "max": 0.49130330001935363
+    }
+   }
+  }
+ ]
+}

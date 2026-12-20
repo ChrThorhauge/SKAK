@@ -154,20 +154,37 @@ class Game_state():
 
 
     def in_check(self):
-        self.white_to_move = not self.white_to_move
-        result = self.check_checker() ## this guy always flips turns
-        self.white_to_move = not self.white_to_move
-        return result
+        if self.white_to_move:
+            r, c = self.white_king_location
+            attacker = "b"
+        else:
+            r, c = self.black_king_location
+            attacker = "w"
+        return self.is_square_attacked(r, c, attacker)
 
 
     def get_valid_moves(self):
-        moves = [m for m in self.get_all_moves() if self.is_legal(m)]
-
+        
         king_row, king_col = self.white_king_location if self.white_to_move else self.black_king_location
+        checked = self.in_check()
+        moves = []
+
+        for move in self.get_all_moves():
+            dr = move.start_row - king_row
+            dc = move.start_col - king_col
+            on_line = (dr == 0) or (dc == 0) or (abs(dr)==abs(dc))
+
+            must_test = checked or on_line or move.is_en_passant_move
+
+            if not must_test:
+                moves.append(move)
+            elif must_test and self.is_legal(move):
+                moves.append(move)
+
         self.get_castle_moves(king_row, king_col, moves)
 
         if len(moves) == 0:
-            if self.in_check() == True:
+            if checked:
                 self.checkmate = True
             else:
                 self.stalemate = True
@@ -179,62 +196,95 @@ class Game_state():
         self.draw_by_repetition = self.position_log.count(self.position_log[-1]) >= 3
 
         return moves
-    
+
+        
 
     def is_legal(self, move):
         self.make_move(move)
-        in_check = self.check_checker()
-        self.undo_move()
-        return not in_check
 
-
-    def check_checker(self):
-        # This is called from is_legal and starts by making a move, we want the
-        # same color side to check where the king can go. 
-        self.white_to_move = not self.white_to_move
-
-        ally_color = "w" if self.white_to_move else "b"
-        enemy_color = "b" if self.white_to_move else "w"
-
-        # Keep track of the kings
         if self.white_to_move:
-            king_row = self.white_king_location[0]
-            king_col = self.white_king_location[1]
+            r, c = self.black_king_location
+            attacker = "w"
         else:
-            king_row = self.black_king_location[0]
-            king_col = self.black_king_location[1]
+            r, c = self.white_king_location
+            attacker = "b"
 
-        in_check = False
+        attacked = self.is_square_attacked(r, c, attacker)
+        self.undo_move()
 
-       
-        #Let us check moves for minor pieces + king
+        return not attacked 
 
 
-        tests = [(self.get_rook_moves, "RQ"),
-                 (self.get_bishop_moves, "BQ"),
-                 (self.get_knight_moves, "N"),
-                 (self.get_king_moves, "K")]
+    def is_square_attacked(self, r, c, by_color):
+
+        rook_directions = ((-1,0),(1,0),(0,-1),(0,1))
+        bishop_directions = ((-1,-1),(-1,1),(1,-1),(1,1))
+        knight_directions = ( (-2,-1), (-2,1), (-1,2), (-1,-2), (2,-1), (2,1), (1,2), (1,-2) )
+
+        # Rook directions: walk outwards until we hit a piece or the edge
+        for d in rook_directions:
+            for i in range(1,8):
+                end_row = r + i*d[0]
+                end_col = c + i*d[1]
+                if 0 <= end_row <= 7 and 0 <= end_col <= 7:
+                    piece = self.board[end_row][end_col]
+                    if piece == "--":
+                        continue        # empty: look at the next square
+                    if piece[0] == by_color and piece[1] in "RQ":
+                        return True
+                    break               # any other piece blocks the ray
+                else:
+                    break               # off the board
+
+        for d in bishop_directions:
+            for i in range(1,8):
+                end_row = r + i*d[0]
+                end_col = c + i*d[1]
+                if 0 <= end_row <= 7 and 0 <= end_col <= 7:
+                    piece = self.board[end_row][end_col]
+                    if piece == "--":
+                        continue        # empty: look at the next square
+                    if piece[0] == by_color and piece[1] in "BQ":
+                        return True
+                    break               # any other piece blocks the ray
+                else:
+                    break               # off the board
+
+        for d in knight_directions:
+            end_row = r + d[0]
+            end_col = c + d[1]
+            if 0 <= end_row <= 7 and 0 <= end_col <= 7:
+                piece = self.board[end_row][end_col]
+                if piece[0] == by_color and piece[1] == "N":
+                    return True
+
+        for d in rook_directions + bishop_directions:
+            end_row = r + d[0]
+            end_col = c + d[1]
+            if 0 <= end_row <= 7 and 0 <= end_col <= 7:
+                piece = self.board[end_row][end_col]
+                if piece[0] == by_color and piece[1] == "K":
+                    return True
+
+        #pawns
+
+        target_row = r+1 if by_color == "w" else r-1
+        for d in (1,-1):
+            end_row = target_row
+            end_col = c + d
+            if 0 <= end_row <= 7 and 0 <= end_col <= 7:
+                piece = self.board[end_row][end_col]
+                if piece[0] == by_color and piece[1] == "p":
+                    return True
+
         
-        for get_move_functions, attackers in tests:
-            moves = []
-            get_move_functions(king_row, king_col, moves)
-            for m in moves:
-                if m.piece_captured[0] == enemy_color and m.piece_captured[1] in attackers:
-                    in_check = True
+
+        return False
 
 
-        #Check for pawns
-
-        pawn_row = king_row -1 if self.white_to_move else king_row + 1
-        if 0 < pawn_row < 7:
-            for dc in (-1,1):
-                pawn_col = king_col + dc
-                if 0 <= pawn_col <= 7 and self.board[pawn_row][pawn_col] == enemy_color + "p":
-                    in_check = True
 
 
-        self.white_to_move = not self.white_to_move
-        return in_check
+
 
 
     def get_all_moves(self):

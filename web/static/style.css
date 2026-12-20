@@ -162,7 +162,7 @@ a.btn:hover { border-color: var(--frame-line); background: rgb(60, 56, 51); }
 a.btn.primary { background: var(--accent); border-color: var(--accent); color: rgb(22, 21, 19); }
 
 /* ================================================================ game page */
-.game-page main { padding-top: 0; }
+.game-page main { padding-top: 0; padding-bottom: 12px; }   /* game.js resize() counts on these 12 px */
 :root { --strip: 50px; }             /* player strip above / below the board */
 .play {
   display: flex;
@@ -172,7 +172,10 @@ a.btn.primary { background: var(--accent); border-color: var(--accent); color: r
 }
 
 /* ---- board ---- */
-.board-area { flex: 0 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.board-area {                        /* exactly as wide as the board + frame, whatever the player cards hold */
+  flex: 0 0 auto; width: calc(var(--sq) * 8 + 12px); max-width: 100%;
+  display: flex; flex-direction: column; gap: 8px;
+}
 .board-frame {                       /* the thin frame: board rect inflated by 10 */
   padding: 5px;
   background: var(--border);
@@ -306,6 +309,7 @@ a.btn.primary { background: var(--accent); border-color: var(--accent); color: r
 
 .player-card {
   flex: 0 0 var(--strip);
+  min-width: 0;
   background: var(--card-bg);
   border-radius: 10px;
   border: 2px solid transparent;
@@ -370,7 +374,8 @@ a.btn.primary { background: var(--accent); border-color: var(--accent); color: r
 .player-card .clock.running { background: var(--text); color: rgb(22, 21, 19); }
 .player-card .clock.low { background: rgb(var(--check-red)); color: var(--text); }
 .player-card .clock.out { color: rgb(var(--check-red)); }
-.player-card .taken { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+.player-card .taken { margin-left: auto; display: flex; align-items: center; gap: 8px;
+                      min-width: 0; overflow: hidden; justify-content: flex-end; }   /* too many: clip on the left */
 .player-card .icons { display: flex; align-items: center; padding: 3px 5px; border-radius: 7px; }
 .player-card .icons.backing { background: rgb(196, 192, 182); }
 .player-card .icons img { width: 24px; height: 24px; display: block; }
@@ -414,6 +419,8 @@ a.btn.primary { background: var(--accent); border-color: var(--accent); color: r
 .moves-list .mv { flex: 1 1 0; font-size: 16px; font-weight: 700; }
 .moves-list .mv span { padding: 2px 8px; margin-left: -8px; border-radius: 5px; }
 .moves-list .mv span.last { background: var(--last-chip); }
+.moves-list .mv span[data-ply] { cursor: pointer; }
+.moves-list .mv span[data-ply]:hover { outline: 1px solid var(--last-chip); }
 .moves-list .empty { height: 100%; display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 15px; }
 
 .share { padding: 8px 10px 4px; text-align: center; }
@@ -425,6 +432,7 @@ a.btn.primary { background: var(--accent); border-color: var(--accent); color: r
 .hint { display: flex; align-items: center; gap: 8px; padding: 0; border: none; background: none;
         color: var(--muted); font-weight: 400; font-size: 14px; }
 .hint:hover { background: none; color: var(--text); }
+#hint-back + #hint-forward { margin-left: -16px; }      /* ← → sit together as one hint */
 .watchers { margin-left: auto; align-self: center; color: var(--muted); font-size: 13px;
             white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .watchers.spectating { color: var(--accent); font-weight: 600; }

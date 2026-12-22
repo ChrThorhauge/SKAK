@@ -115,6 +115,94 @@
      "max": 0.49130330001935363
     }
    }
+  },
+  {
+   "id": "20261220-211245_Ingebot3_vs_Ingebot2",
+   "date": "2026-12-20T21:12:45",
+   "a": "Ingebot3",
+   "b": "Ingebot2",
+   "a_code": "bcbe790c5a",
+   "b_code": "e1f0e8fdf3",
+   "games_planned": 2,
+   "time_limit": 1.0,
+   "max_plies": 300,
+   "workers": 1,
+   "standard": false,
+   "complete": false,
+   "wins": 1,
+   "draws": 0,
+   "losses": 0,
+   "think": {
+    "a": {
+     "total": 33.92799999957788,
+     "moves": 39,
+     "max": 0.9059999999881256
+    },
+    "b": {
+     "total": 34.44700000042212,
+     "moves": 38,
+     "max": 0.9070000000065193
+    }
+   }
+  },
+  {
+   "id": "20261220-211614_Ingebot3_vs_Ingebot2",
+   "date": "2026-12-20T21:16:14",
+   "a": "Ingebot3",
+   "b": "Ingebot2",
+   "a_code": "bcbe790c5a",
+   "b_code": "e1f0e8fdf3",
+   "games_planned": 20,
+   "time_limit": 0.5,
+   "max_plies": 300,
+   "workers": 5,
+   "standard": false,
+   "complete": true,
+   "wins": 14,
+   "draws": 3,
+   "losses": 3,
+   "think": {
+    "a": {
+     "total": 635.0040000016743,
+     "moves": 1413,
+     "max": 0.485000000015134
+    },
+    "b": {
+     "total": 638.087999998359,
+     "moves": 1407,
+     "max": 0.5
+    }
+   }
+  },
+  {
+   "id": "20261220-223524_Ingebot3_vs_Ingebot2",
+   "date": "2026-12-20T22:35:24",
+   "a": "Ingebot3",
+   "b": "Ingebot2",
+   "a_code": "2312583fe0",
+   "b_code": "e1f0e8fdf3",
+   "games_planned": 100,
+   "time_limit": 1.0,
+   "max_plies": 300,
+   "workers": 7,
+   "standard": true,
+   "complete": true,
+   "wins": 69,
+   "draws": 21,
+   "losses": 10,
+   "think": {
+    "a": {
+     "total": 5978.948999993037,
+     "moves": 6660,
+     "max": 0.9690000000118744
+    },
+    "b": {
+     "total": 6017.175000007002,
+     "moves": 6629,
+     "max": 0.9839999999967404
+    }
+   }
   }
- ]
+ ],
+ "baseline": "Ingebot2"
 }

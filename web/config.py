@@ -48,5 +48,5 @@ AI_TIME_LIMIT = 3
 # Computer versions in the "Player vs AI" dropdown, in this order: shown name -> module in
 # models/ with a choose_move(game, time_limit). To keep an old version playable, copy
 # models/Ingebot.py to e.g. models/Ingebot_v1.py and add "v1": "Ingebot_v1" here.
-AI_VERSIONS = {"Ingebot": "Ingebot", "Random": "ai_random", "Ingebot2": "Ingebot2"}
+AI_VERSIONS = {"Random": "ai_random", "Ingebot": "Ingebot",  "Ingebot2": "Ingebot2", "BotBot-IngeBot":"Ingebot3"}
 DEFAULT_AI_VERSION = "Ingebot"

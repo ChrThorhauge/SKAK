@@ -308,6 +308,12 @@ def create_app(overrides=None):
         games.send_chat(code, current_user(), text)
         return game_json(code)
 
+    @app.post("/api/game/<code>/resign")
+    @login_required
+    def api_resign(code):
+        games.resign(code, current_user())
+        return game_json(code)
+
     @app.post("/api/game/<code>/rematch")
     @login_required
     def api_rematch(code):

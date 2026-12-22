@@ -16,6 +16,7 @@ CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"   # no 0/O/1/I confusion
 CODE_LENGTH = 6
 AI_NAME = "Computer"
 STATUS_TIMEOUT = "timeout"
+STATUS_RESIGNED = "resigned"
 
 RESULTS = {"white": "1-0", "black": "0-1", None: "1/2-1/2"}
 SCORES = {"white": 1, "black": 0, None: 0.5}     # White's score, for Elo
@@ -116,6 +117,7 @@ class GameSession:
         self.game = adapter.new_game()
         self.clock = Clock(time_control) if time_control else None
         self.flagged = None                   # colour that ran out of time
+        self.resigned = None                  # colour that resigned
         self.created = now_iso()
         self.version = 0                      # bumped on every change; clients poll it
         self.archived = False
@@ -177,15 +179,20 @@ class GameSession:
     def time_control(self):
         return self.clock.time_control if self.clock else None
 
-    # The engine decides mate / stalemate / repetition; running out of time is
-    # the only way a game ends that the engine doesn't know about.
+    # The engine decides mate / stalemate / repetition; running out of time and
+    # resigning are the only ways a game ends that the engine doesn't know about.
     def is_over(self):
-        return self.flagged is not None or adapter.is_over(self.game)
+        return (self.flagged is not None or self.resigned is not None
+                or adapter.is_over(self.game))
 
     def status(self):
+        if self.resigned:
+            return STATUS_RESIGNED
         return STATUS_TIMEOUT if self.flagged else adapter.status(self.game)
 
     def winner(self):
+        if self.resigned:
+            return other(self.resigned)
         if self.flagged:
             w = other(self.flagged)
             return None if adapter.only_king_left(self.game, w) else w   # lone king can't win
@@ -212,6 +219,7 @@ class GameSession:
             "legal_moves": adapter.legal_moves(self.game) if your_turn else [],
             "result": self.result(),
             "flagged": self.flagged,
+            "resigned": self.resigned,
             "viewer": viewer,
             "spectating": you is None,
             "spectators": self.spectators(now),
@@ -378,6 +386,27 @@ class GameStore:
         self._maybe_ai_move(session)        # after the lock is released, see _maybe_ai_move
         return session
 
+    def resign(self, code, username):
+        """A player gives up: the game ends at once and the opponent wins."""
+        session = self.require(code)
+        with session.lock:
+            now = self._now()
+            color = session.color_of(username)
+            if color is None:
+                raise GameError("You are not playing in this game.", 403)
+            if not session.ready:
+                raise GameError("Waiting for an opponent to join.", 409)
+            self._check_time(session, now)
+            if session.is_over():
+                raise GameError("The game is over.", 409)
+            session.resigned = color
+            if session.clock:
+                session.clock.stop(now)
+            session.version += 1          # also makes a thinking computer drop its move
+            self._mark_ended(session, now)
+            self._maybe_archive(session)
+        return session
+
     # ------------------------------------------------------------ chat
 
     def send_chat(self, code, username, text):
@@ -427,7 +456,7 @@ class GameStore:
         thinks on a copy while the lock is free, so polls (spectators) get the
         player's move right away instead of both moves at once after the search."""
         with session.lock:
-            if not (session.mode == "ai" and not adapter.is_over(session.game)
+            if not (session.mode == "ai" and not session.is_over()
                     and adapter.turn(session.game) == session.ai_color):
                 return
             game, version = adapter.copy_game(session.game), session.version

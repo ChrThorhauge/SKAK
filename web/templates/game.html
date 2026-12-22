@@ -11,6 +11,7 @@
      data-piece-url="{{ url_for('piece_image', piece_set='SET', piece='PIECE') }}"
      data-piece-sets="{{ piece_sets|tojson|forceescape }}"
      data-sounds="{{ sound_manifest|tojson|forceescape }}"
+     data-resign-url="{{ url_for('api_resign', code=game.code) }}"
      data-rematch-url="{{ url_for('api_rematch', code=game.code) }}"
      data-game-url="{{ url_for('game_page', code='CODE') }}"
      data-menu-url="{{ url_for('menu') }}">
@@ -53,6 +54,7 @@
       <button type="button" class="hint" id="hint-flip"><span class="key">F</span><span>Flip</span></button>
       <button type="button" class="hint" id="hint-back" title="Previous move"><span class="key">←</span></button>
       <button type="button" class="hint" id="hint-forward" title="Next move"><span class="key">→</span><span>Moves</span></button>
+      <button type="button" class="hint resign hidden" id="resign" title="Resign the game">⚑<span>Resign</span></button>
       <span class="watchers" id="watchers"></span>
     </div>
   </aside>

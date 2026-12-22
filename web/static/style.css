@@ -433,6 +433,10 @@ a.btn.primary { background: var(--accent); border-color: var(--accent); color: r
         color: var(--muted); font-weight: 400; font-size: 14px; }
 .hint:hover { background: none; color: var(--text); }
 #hint-back + #hint-forward { margin-left: -16px; }      /* ← → sit together as one hint */
+.hint.resign { font-size: 15px; }
+.hint.resign span { font-size: 14px; }
+.hint.resign:hover { color: rgb(224, 108, 96); }
+.hint.resign:disabled { opacity: .5; cursor: default; }
 .watchers { margin-left: auto; align-self: center; color: var(--muted); font-size: 13px;
             white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .watchers.spectating { color: var(--accent); font-weight: 600; }

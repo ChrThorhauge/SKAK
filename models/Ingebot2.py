@@ -38,7 +38,7 @@ def choose_move(game, time_limit=2):
     return adapter.move_to_str(best)
 
 
-# ---------------------------------------------------------------- yours to write
+# ---------------------------------------------------------------- logic
 
 def random_move(gs, valid_moves, time_limit):
     return random.choice(valid_moves)

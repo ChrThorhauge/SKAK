@@ -13,6 +13,7 @@
   var MOVE_URL = root.dataset.moveUrl;
   var CHAT_URL = root.dataset.chatUrl;
   var REMATCH_URL = root.dataset.rematchUrl;
+  var RESIGN_URL = root.dataset.resignUrl;
   var GAME_URL = root.dataset.gameUrl;     // "/game/CODE"
   var BUBBLE_MS = 6000;   // how long a chat message stays on the player card
   var PIECE_URL = root.dataset.pieceUrl;
@@ -239,6 +240,9 @@
     } else if (status === "stalemate") {
       overTitle.textContent = "Stalemate";
       overSub.textContent = "Draw";
+    } else if (status === "resigned") {
+      overTitle.textContent = cap(state.resigned) + " resigned";
+      overSub.textContent = cap(view.winner) + " wins";
     } else if (status === "timeout") {
       overTitle.textContent = "Time out";
       overSub.textContent = view.winner ? cap(view.winner) + " wins" : "Draw";
@@ -467,6 +471,9 @@
     else if (view.status === "checkmate") { text = "Checkmate  ·  " + cap(view.winner) + " wins"; tone = "accent"; }
     else if (view.status === "stalemate") { text = "Stalemate  ·  draw"; tone = "muted"; }
     else if (view.status === "repetition") { text = "Draw  ·  repetition"; tone = "muted"; }
+    else if (view.status === "resigned") {
+      text = cap(state.resigned) + " resigned  ·  " + cap(view.winner) + " wins"; tone = "accent";
+    }
     else if (view.status === "timeout") {
       text = "Time out  ·  " + (view.winner ? cap(view.winner) + " wins" : "draw");
       tone = view.winner ? "accent" : "muted";
@@ -514,12 +521,35 @@
       }
     }
 
+    renderResign();
     document.getElementById("sound-label").textContent = soundOn ? "Sound on" : "Sound off";
     renderWatchers();
     renderChatBar();
     updateBubbles();
     updateClocks();
   }
+
+  // ---------------------------------------------------------------- resign
+  // Only the players see it, and only while the game is on. Asks first, so a
+  // stray click doesn't throw the game away.
+  var resignBtn = document.getElementById("resign");
+  function renderResign() {
+    resignBtn.classList.toggle("hidden", !(state.you && state.ready && state.status === "ongoing"));
+  }
+  resignBtn.addEventListener("click", function () {
+    if (!state || !window.confirm("Resign this game?")) { return; }
+    resignBtn.disabled = true;
+    api(RESIGN_URL, { method: "POST" }).then(function (s) {
+      resignBtn.disabled = false;
+      sending = holding = false;
+      promo = null;
+      applyState(s);
+    }).catch(function (err) {
+      resignBtn.disabled = false;
+      statusError = err.message;
+      render();
+    });
+  });
 
   // Spectators: "Spectating" label; players: who is watching their game.
   function renderWatchers() {
@@ -747,7 +777,9 @@
       return;
     }
     var first = state === null;
-    if (!first && s.status === "timeout" && state.status !== "timeout") { play("game_end"); }
+    if (!first && (s.status === "timeout" || s.status === "resigned") && state.status !== s.status) {
+      play("game_end");
+    }
     if (first || s.history.length !== state.history.length || s.status !== state.status) {
       ply = null;                                    // new move (or time ran out): back to live
     }

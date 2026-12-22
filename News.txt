@@ -1,3 +1,11 @@
+Version 1.1
+Rewrite is_legal as part of the engine makeover: it only moves the piece on the board
+and tests the king square, no make_move/undo_move. Same moves and node counts as before,
+about 1.3x faster search (Ingebot3 depth 3: 4.03 s -> 3.18 s). See benchmark engine 1.txt.
+
+Version 1.0.0
+Ingebot 3 
+
 Version 0.15.4 
 Final engine speedup before ingebot3
 

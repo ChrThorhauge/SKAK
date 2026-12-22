@@ -197,22 +197,47 @@ class Game_state():
 
         return moves
 
-        
 
     def is_legal(self, move):
-        self.make_move(move)
+        start_row = move.start_row
+        start_col = move.start_col
+        end_row = move.end_row
+        end_col = move.end_col
+
+        self.board[start_row][start_col] = "--"
+        self.board[end_row][end_col] = move.piece_moved
+
+        if move.is_en_passant_move:
+            self.board[start_row][end_col] = "--"
 
         if self.white_to_move:
-            r, c = self.black_king_location
-            attacker = "w"
-        else:
-            r, c = self.white_king_location
             attacker = "b"
+            if move.piece_moved == "wK":
+                r = end_row
+                c = end_col               
+            else:
+                r, c = self.white_king_location
+        else:
+            attacker = "w"
+            if move.piece_moved == "bK":
+                r = end_row
+                c = end_col
+            else:   
+                r, c = self.black_king_location
 
         attacked = self.is_square_attacked(r, c, attacker)
-        self.undo_move()
 
-        return not attacked 
+        self.board[start_row][start_col] = move.piece_moved
+
+        if move.is_en_passant_move:
+            self.board[end_row][end_col] = "--"
+            self.board[start_row][end_col] = move.piece_captured
+
+        else:
+            self.board[end_row][end_col] = move.piece_captured 
+        return not attacked
+
+        
 
 
     def is_square_attacked(self, r, c, by_color):

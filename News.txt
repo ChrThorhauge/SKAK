@@ -1,3 +1,11 @@
+Version 1.3
+get_capture_moves: only captures, en passant and promotions, about 2-3x faster than get_valid_moves.
+For quiescence. The legality filter is shared with get_valid_moves (legal_moves).
+
+Version 1.2
+Pins and checks: get_valid_moves only tests king moves and en passant on the board.
+Same moves as before, move generation 2.4x faster, search 1.6x.
+
 Version 1.1
 Rewrite is_legal as part of the engine makeover: it only moves the piece on the board
 and tests the king square, no make_move/undo_move. Same moves and node counts as before,

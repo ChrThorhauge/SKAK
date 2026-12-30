@@ -165,6 +165,30 @@ class Game_state():
 
     def get_valid_moves(self):
 
+        moves, in_check = self.legal_moves(self.get_all_moves())
+        king_row, king_col = self.white_king_location if self.white_to_move else self.black_king_location
+
+        self.get_castle_moves(king_row, king_col, moves)
+
+        if len(moves) == 0:
+            if in_check:
+                self.checkmate = True
+            else:
+                self.stalemate = True
+        else:
+
+            self.checkmate = False
+            self.stalemate = False
+
+        self.draw_by_repetition = self.position_log.count(self.position_log[-1]) >= 3
+
+        return moves
+
+
+    # Takes candidate moves (all moves, or only captures) and keeps the legal ones,
+    # using pins and checks. No castling and no game flags: get_valid_moves does those.
+    def legal_moves(self, candidates):
+
         pins, checks, in_check = self.get_checks_and_pins()
         king_row, king_col = self.white_king_location if self.white_to_move else self.black_king_location 
 
@@ -183,7 +207,7 @@ class Game_state():
                         break    
        
         moves = []
-        for move in self.get_all_moves():
+        for move in candidates:
 
             if move.piece_moved[1] == "K":
                 if self.is_legal(move):
@@ -211,23 +235,7 @@ class Game_state():
 
             moves.append(move)
 
-
-        
-        self.get_castle_moves(king_row, king_col, moves)
-
-        if len(moves) == 0:
-            if in_check:
-                self.checkmate = True
-            else:
-                self.stalemate = True
-        else:
-
-            self.checkmate = False
-            self.stalemate = False
-
-        self.draw_by_repetition = self.position_log.count(self.position_log[-1]) >= 3
-
-        return moves
+        return moves, in_check
 
 
     def is_legal(self, move):
@@ -336,11 +344,16 @@ class Game_state():
         
 
         return pins, checks, in_check
+
+    def get_capture_moves(self):
+        moves, in_check = self.legal_moves(self.get_all_moves(captures_only=True))
+        return moves, in_check
+
     
 
 
     def is_square_attacked(self, r, c, by_color):
-
+        
         rook_directions = ((-1,0),(1,0),(0,-1),(0,1))
         bishop_directions = ((-1,-1),(-1,1),(1,-1),(1,1))
         knight_directions = ( (-2,-1), (-2,1), (-1,2), (-1,-2), (2,-1), (2,1), (1,2), (1,-2) )
@@ -411,23 +424,25 @@ class Game_state():
 
 
 
-    def get_all_moves(self):
+    def get_all_moves(self, captures_only=False):
         moves = []
         for r in range(len(self.board)):    
             for c in range(len(self.board[r])):
                 turn = self.board[r][c][0]
                 if (turn == "w" and self.white_to_move) or (turn == "b" and not self.white_to_move):
                     piece = self.board[r][c][1]
-                    self.move_functions[piece](r, c, moves)
+                    self.move_functions[piece](r, c, moves, captures_only)
 
         return moves
 
-    def get_pawn_moves(self, r, c, moves):
+    def get_pawn_moves(self, r, c, moves, captures_only = False):
         if self.white_to_move:
             if self.board[r-1][c] == "--":
-                moves.append(Move((r,c),(r-1,c), self.board))
+                if not captures_only or r-1 == 0:   # a promotion push counts as a capture move
+                    moves.append(Move((r,c),(r-1,c), self.board))
                 if r == 6 and self.board[r-2][c] == "--":
-                    moves.append(Move((r,c),(r-2,c), self.board))
+                    if not captures_only:
+                        moves.append(Move((r,c),(r-2,c), self.board))
 
             if c-1 >= 0: #Capture to the left
                 if self.board[r-1][c-1][0] == "b":
@@ -447,9 +462,11 @@ class Game_state():
 
         if self.white_to_move == False:
             if self.board[r+1][c] == "--":
-                moves.append(Move((r,c),(r+1,c), self.board))
+                if not captures_only or r+1 == 7:   # a promotion push counts as a capture move
+                    moves.append(Move((r,c),(r+1,c), self.board))
                 if r == 1 and self.board[r+2][c] == "--":
-                    moves.append(Move((r,c),(r+2,c), self.board))
+                    if not captures_only:
+                        moves.append(Move((r,c),(r+2,c), self.board))
 
 
             if c-1 >= 0: #Capture to the left (from white perspec)
@@ -469,7 +486,7 @@ class Game_state():
 
 
 
-    def get_rook_moves(self, r, c, moves):
+    def get_rook_moves(self, r, c, moves, captures_only = False):
         directions = ((-1,0),(1,0),(0,-1),(0,1))
         enemy_color = "b" if self.white_to_move else "w"
         for d in directions:
@@ -478,8 +495,9 @@ class Game_state():
                 end_col = c + i*d[1]
                 if 0 <= end_row <= 7 and 0 <= end_col <= 7:
                     end_piece = self.board[end_row][end_col]
-                    if end_piece == "--":
-                        moves.append(Move((r,c), (end_row, end_col), self.board))
+                    if end_piece == "--" :
+                        if not captures_only:
+                            moves.append(Move((r,c), (end_row, end_col), self.board))
                     elif end_piece[0] == enemy_color:
                         moves.append(Move((r,c), (end_row, end_col), self.board))
                         break
@@ -490,7 +508,7 @@ class Game_state():
 
 
           
-    def get_knight_moves(self, r, c, moves):
+    def get_knight_moves(self, r, c, moves, captures_only = False):
         directions = ( (-2,-1), (-2,1), (-1,2), (-1,-2), (2,-1), (2,1), (1,2), (1,-2) )
         enemy_color = "b" if self.white_to_move else "w"
         for d in directions:
@@ -499,14 +517,15 @@ class Game_state():
             if 0 <= end_row <= 7 and 0 <= end_col <= 7:
                 end_piece = self.board[end_row][end_col]
                 if end_piece == "--":
-                    moves.append(Move((r,c), (end_row, end_col), self.board))
+                    if not captures_only:
+                        moves.append(Move((r,c), (end_row, end_col), self.board))
                 elif end_piece[0] == enemy_color:
                     moves.append(Move((r,c), (end_row, end_col), self.board))
                                   
                                 
 
 
-    def get_bishop_moves(self, r, c, moves):
+    def get_bishop_moves(self, r, c, moves, captures_only = False):
         directions = ((-1,-1),(-1,1),(1,-1),(1,1))
         enemy_color = "b" if self.white_to_move else "w"
         for d in directions:
@@ -516,7 +535,8 @@ class Game_state():
                 if 0 <= end_row <= 7 and 0 <= end_col <= 7:
                     end_piece = self.board[end_row][end_col]
                     if end_piece == "--":
-                        moves.append(Move((r,c), (end_row, end_col), self.board))
+                        if not captures_only:
+                            moves.append(Move((r,c), (end_row, end_col), self.board))
                     elif end_piece[0] == enemy_color:
                         moves.append(Move((r,c), (end_row, end_col), self.board))
                         break
@@ -526,14 +546,14 @@ class Game_state():
                     break                  
 
 
-    def get_queen_moves(self, r, c, moves):
-        self.get_rook_moves(r,c,moves)
-        self.get_bishop_moves(r,c,moves)
+    def get_queen_moves(self, r, c, moves, captures_only = False):
+        self.get_rook_moves(r,c,moves, captures_only)
+        self.get_bishop_moves(r,c,moves, captures_only)
 
     
     
     
-    def get_king_moves(self, r, c, moves):
+    def get_king_moves(self, r, c, moves, captures_only = False):
         directions = ((0,1),(0,-1),(1,0),(-1,0),(1,1),(1,-1),(-1,1),(-1,-1))
         enemy_color = "b" if self.white_to_move else "w"
         for d in directions:
@@ -542,7 +562,8 @@ class Game_state():
             if 0 <= end_row <= 7 and 0 <= end_col <= 7:
                 end_piece = self.board[end_row][end_col]
                 if end_piece == "--":
-                    moves.append(Move((r,c), (end_row, end_col), self.board))
+                    if not captures_only:
+                        moves.append(Move((r,c), (end_row, end_col), self.board))
                 elif end_piece[0] == enemy_color:
                     moves.append(Move((r,c), (end_row, end_col), self.board))
         

@@ -164,27 +164,59 @@ class Game_state():
 
 
     def get_valid_moves(self):
-        
-        king_row, king_col = self.white_king_location if self.white_to_move else self.black_king_location
-        checked = self.in_check()
+
+        pins, checks, in_check = self.get_checks_and_pins()
+        king_row, king_col = self.white_king_location if self.white_to_move else self.black_king_location 
+
+        pinned = {(r, c): (dr, dc) for r, c, dr, dc in pins}   
+
+        if len(checks) == 1:
+            check_row, check_col, dr, dc = checks[0]
+            if self.board[check_row][check_col][1] in "pN":
+                valid_squares = {(check_row, check_col)}
+            else:
+                valid_squares = []
+                for i in range(0,8):
+                    sq = (king_row+i*dr, king_col+i*dc)
+                    valid_squares.append(sq)
+                    if sq == (check_row, check_col):
+                        break    
+       
         moves = []
-
         for move in self.get_all_moves():
-            dr = move.start_row - king_row
-            dc = move.start_col - king_col
-            on_line = (dr == 0) or (dc == 0) or (abs(dr)==abs(dc))
 
-            must_test = checked or on_line or move.is_en_passant_move
+            if move.piece_moved[1] == "K":
+                if self.is_legal(move):
+                    moves.append(move)
+                continue 
 
-            if not must_test:
-                moves.append(move)
-            elif must_test and self.is_legal(move):
-                moves.append(move)
+            if len(checks) >= 2:
+                continue
 
+            if move.is_en_passant_move:
+                if self.is_legal(move):
+                    moves.append(move)
+                continue
+
+            start_sqaure = (move.start_row, move.start_col)
+            if start_sqaure in pinned:
+                dr, dc = pinned[start_sqaure]
+                mr = move.end_row - move.start_row
+                mc = move.end_col - move.start_col
+                if mr*dc != mc*dr:
+                    continue
+
+            if len(checks) == 1 and (move.end_row, move.end_col) not in valid_squares:
+                continue
+
+            moves.append(move)
+
+
+        
         self.get_castle_moves(king_row, king_col, moves)
 
         if len(moves) == 0:
-            if checked:
+            if in_check:
                 self.checkmate = True
             else:
                 self.stalemate = True
@@ -238,6 +270,73 @@ class Game_state():
         return not attacked
 
         
+    def get_checks_and_pins(self):
+
+        rook_directions = ((-1,0),(1,0),(0,-1),(0,1))
+        bishop_directions = ((-1,-1),(-1,1),(1,-1),(1,1))
+        knight_directions = ( (-2,-1), (-2,1), (-1,2), (-1,-2), (2,-1), (2,1), (1,2), (1,-2) )
+
+        pins = []
+        checks = []
+        in_check = False
+
+        if self.white_to_move:
+            ally, enemy = "w", "b"
+            king_row, king_col = self.white_king_location
+        else:
+            ally, enemy = "b", "w"
+            king_row, king_col = self.black_king_location
+
+        slider_rays = [(d, "RQ") for d in rook_directions] + [(d, "BQ") for d in bishop_directions]
+
+        for d, attackers in slider_rays:
+            possible_pin = None
+
+            for i in range(1,8):
+                end_row = king_row + i*d[0]
+                end_col = king_col + i*d[1]
+                if 0 <= end_row <= 7 and 0 <= end_col <= 7:
+                    piece = self.board[end_row][end_col]
+                    if piece == "--":
+                        continue
+                    elif piece[0] == ally:
+                        if possible_pin is None:
+                            possible_pin = (end_row, end_col, d[0], d[1])
+                        else:
+                            break
+                    elif piece[0] == enemy:
+                        if piece[1] in attackers:
+                            if possible_pin is None:
+                                in_check = True
+                                checks.append((end_row, end_col, d[0], d[1]))
+                            else:
+                                pins.append(possible_pin)                
+
+                        break
+
+        for d in knight_directions:
+            end_row = king_row + d[0]
+            end_col = king_col + d[1]
+            if 0 <= end_row <= 7 and 0 <= end_col <= 7:
+                piece = self.board[end_row][end_col]
+                if piece[0] == enemy and piece[1] == "N":
+                    in_check = True
+                    checks.append((end_row, end_col, d[0], d[1]))
+                        
+        target_row = king_row+1 if enemy == "w" else king_row-1
+        for d in (1,-1):
+            end_row = target_row
+            end_col = king_col + d
+            if 0 <= end_row <= 7 and 0 <= end_col <= 7:
+                piece = self.board[end_row][end_col]
+                if piece[0] == enemy and piece[1] == "p":
+                    in_check = True
+                    checks.append((end_row, end_col, target_row - king_row, d))
+                        
+        
+
+        return pins, checks, in_check
+    
 
 
     def is_square_attacked(self, r, c, by_color):
